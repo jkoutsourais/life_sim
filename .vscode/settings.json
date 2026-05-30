@@ -1,8 +1,10 @@
 {
-  "C_Cpp.default.compileCommands": "${workspaceFolder}/backend/build/compile_commands.json",
-  "C_Cpp.default.cppStandard": "c++20",
-  "C_Cpp.intelliSenseEngine": "enabled",
-  "C_Cpp.errorSquiggles": "enabled",
+  "clangd.arguments": [
+    "--compile-commands-dir=${workspaceFolder}/backend/build"
+  ],
   "cmake.sourceDirectory": "${workspaceFolder}/backend",
-  "cmake.buildDirectory": "${workspaceFolder}/backend/build"
+  "cmake.buildDirectory": "${workspaceFolder}/backend/build",
+  "cmake.generator": "Unix Makefiles",
+  "cmake.configureOnOpen": true,
+  "editor.inlayHints.enabled": "off"
 }

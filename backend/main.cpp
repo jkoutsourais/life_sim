@@ -2,7 +2,7 @@
 
 int main()
 {
-    Simulation sim(100, 42);
+    Simulation sim(2, 42);
 
     float time = 0.f;
     while (time < 2.f) {

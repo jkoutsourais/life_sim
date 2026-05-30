@@ -214,7 +214,7 @@ moving in a bounded world, rendered in a raylib window you can pan and zoom,
 with a live parameter overlay you can pause/tune from.
 
 1. **F1 — Velocity Verlet integration** *(Foundations)*
-2. **F2 — Bounded world with torus wrap** *(Foundations)*
+2. **F2 — Bounded world with wall collision** *(Foundations)*
 3. **D1 — raylib window + cells as circles** *(Dev renderer)*
 4. **D2 — Camera2D with pan/zoom** *(Dev renderer)*
 5. **D3 — Dear ImGui parameter overlay** *(Dev renderer)*
@@ -245,23 +245,26 @@ wall-clock sleep so the sim can run fast), **F4** (CLI args), **O1 + O3**
         `x = N * dt` after `N` ticks (verified by `print_cells` or a
         quick assertion).
       - Determinism check: same seed → same positions twice in a row.
-- [ ] **F2. Bounded world with torus wrap.** Add `world_width`,
-      `world_height` (a `WorldConfig` on `Simulation`, or `SimState`
-      fields). After integration each tick, wrap each cell's position
-      into `[0, world_width) × [0, world_height)`. Commit to **torus
-      wrap** — it's one line of Eigen, has no "shore" effects, and
-      naturally supports future spatial sharding (a region is just a
-      rectangle in toroidal space).
+- [ ] **F2. Bounded world with wall collision.** Add `world_width`,
+      `world_height` on `Simulation` (or a `WorldConfig`). After integration
+      each tick, resolve each cell against the four world edges: clamp
+      center position to `[radius, world_width - radius] × [radius,
+      world_height - radius]`, and **reflect** velocity on the hit axis
+      (`vx = -vx * restitution` or `vy = -vy * restitution`). Use a
+      global `wall_restitution` (default `1.0` = perfect bounce; `< 1`
+      = energy loss). This is a **per-cell loop** — walls are four known
+      planes, not a spatial search; vectorized modulo wrap was rejected
+      in favor of visible tank edges.
 
       **Done when:**
-      - World dimensions live in one place, not as magic numbers in hot
-        loops.
-      - A cell at `(99.5, 50)` with `vx=1, dt=1` is near `(0.5, 50)` after
-        one tick in a 100×100 world.
-      - After thousands of ticks of free drift, no cell has `x` or `y`
-        outside `[0, world_size)`.
-      - The wrap is vectorized (Eigen `.array()` modulo, not a per-cell
-        `if`).
+      - World dimensions and `wall_restitution` live in one place, not
+        as magic numbers in hot loops.
+      - A cell at `(x_max - ε, y)` with `vx > 0` bounces: position stays
+        inside bounds and `vx` flips sign (× restitution).
+      - After thousands of ticks, no cell center is outside the
+        radius-adjusted box.
+      - `Simulation::step()` calls boundary resolution after
+        `update_physics`.
 - [ ] **F3. Drop the wall-clock sleep.** `step()` currently sleeps to a real
       time. Move that into an optional debug "realtime" mode so the headless
       sim can run as fast as the CPU allows.
