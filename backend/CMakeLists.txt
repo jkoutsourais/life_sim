@@ -15,11 +15,27 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(eigen)
 
-# --- target ---
-add_executable(life_sim
+FetchContent_Declare(
+    raylib
+    GIT_REPOSITORY https://github.com/raysan5/raylib.git
+    GIT_TAG        5.5
+)
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(raylib)
+
+# --- sim (+ optional in-process dev renderer) ---
+set(LIFE_SIM_SOURCES
     main.cpp
     simulation.cpp
     systems.cpp
 )
 
+add_executable(life_sim ${LIFE_SIM_SOURCES})
+
 target_link_libraries(life_sim PRIVATE Eigen3::Eigen)
+
+# D1: add backend/renderer.cpp (+ backend/renderer.h); CMake picks up raylib automatically
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/renderer.cpp")
+    target_sources(life_sim PRIVATE renderer.cpp)
+    target_link_libraries(life_sim PRIVATE raylib)
+endif()
