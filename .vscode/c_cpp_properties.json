@@ -1,0 +1,22 @@
+{
+  "configurations": [
+    {
+      "name": "Win32",
+      "compileCommands": "${workspaceFolder}/backend/build/compile_commands.json",
+      "intelliSenseMode": "windows-msvc-x64",
+      "cppStandard": "c++20",
+      "browse": {
+        "path": [
+          "${workspaceFolder}/backend",
+          "${workspaceFolder}/backend/build/_deps/eigen-src",
+          "${workspaceFolder}/backend/build/_deps/raylib-src/src",
+          "${workspaceFolder}/backend/build/_deps/raylib-src/src/external/glfw/include",
+          "${workspaceFolder}/backend/build/_deps/imgui-src",
+          "${workspaceFolder}/backend/build/_deps/rlimgui-src"
+        ],
+        "limitSymbolsToIncludedHeaders": false
+      }
+    }
+  ],
+  "version": 4
+}

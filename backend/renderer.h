@@ -5,5 +5,12 @@
 
 class Renderer {
 public:
+    void reset_camera(float world_width, float world_height);
+    void update_camera(float world_width, float world_height);
     void render(const SimState& state, float world_width, float world_height) const;
+
+private:
+    Camera2D camera_{};
+    static constexpr float kZoomMin = 0.1f;
+    static constexpr float kZoomMax = 8.0f;
 };

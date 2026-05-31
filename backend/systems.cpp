@@ -10,7 +10,7 @@ void init_cells(SimState& state, std::mt19937& generator, int num_cells, float w
     std::uniform_real_distribution<float> distribution_vx(-10, 10);
     std::uniform_real_distribution<float> distribution_vy(-10, 10);
     std::uniform_real_distribution<float> distribution_mass(0, 100);
-    std::uniform_real_distribution<float> distribution_radius(0, radius_max);
+    std::uniform_real_distribution<float> distribution_radius(radius_max/10, radius_max);
     std::uniform_real_distribution<float> distribution_view_distance(0, 100);
     std::uniform_int_distribution<int> distribution_r(0, 255);
     std::uniform_int_distribution<int> distribution_g(0, 255);
