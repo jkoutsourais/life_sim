@@ -7,7 +7,7 @@ class Renderer {
 public:
     void reset_camera(float world_width, float world_height);
     void update_camera(float world_width, float world_height);
-    void render(const SimState& state, float world_width, float world_height) const;
+    void render(const SimState& state, float world_width, float world_height, float min_depth_light, float sun_intensity) const;
 
 private:
     Camera2D camera_{};

@@ -1,0 +1,74 @@
+#include <numeric>
+#include "raylib.h"
+
+#include "simulation.h"
+#include "renderer.h"
+#include "rlImGui.h"
+#include "imgui.h"
+
+int main() {
+    Simulation sim(1000, 42);
+
+    InitWindow(1280, 720, "life_sim");
+    rlImGuiSetup(true);
+    SetTargetFPS(60);
+
+    Renderer renderer;
+    bool show_overlay = true;
+    bool fast_forward = false;
+    const double fast_forward_budget = 0.012;   // seconds of sim work per frame (~leaves time to draw at 60 fps)
+    int ticks_this_frame = 0;
+
+    renderer.reset_camera(sim.world_width, sim.world_height);
+    float sim_accumulator = 0;
+
+    while (!WindowShouldClose()) {
+        if (IsKeyPressed(KEY_F1)){
+            show_overlay = !show_overlay;
+        }
+        if (IsKeyPressed(KEY_F)) {
+            fast_forward = !fast_forward;
+        }
+
+        // --------- ADVANCE SIM --------- //
+        const uint64_t tick_before = sim.tick;
+        if (fast_forward && !sim.paused) {
+            const double start = GetTime();
+            while (GetTime() - start < fast_forward_budget) {
+                sim.tick_once();
+            }
+        } else {
+            sim.step(sim_accumulator);
+        }
+        ticks_this_frame = static_cast<int>(sim.tick - tick_before);
+
+        renderer.update_camera(sim.world_width, sim.world_height);
+
+        BeginDrawing();
+        renderer.render(sim.state, sim.world_width, sim.world_height, sim.min_depth_light, sim.sun_intensity);
+        if (show_overlay) {
+            rlImGuiBegin();
+            ImGui::Begin("life_sim");
+            ImGui::Text("tick: %llu", sim.tick);
+            ImGui::Text("fps: %d", GetFPS());
+            ImGui::Text("ticks/frame: %d", ticks_this_frame);
+            ImGui::Text("cells: %zu", sim.state.x.size());
+            ImGui::Text("total energy: %f", std::accumulate(sim.state.energy.begin(), sim.state.energy.end(), 0.f));
+            ImGui::Text("sun intensity: %f", sim.sun_intensity);
+            ImGui::Checkbox("Pause", &sim.paused);
+            ImGui::Checkbox("Fast forward (F)", &fast_forward);
+            ImGui::BeginDisabled(fast_forward);
+            ImGui::SliderFloat("time scale", &sim.time_scale, 0.f, 100.f);
+            ImGui::EndDisabled();
+            ImGui::End();
+            rlImGuiEnd();
+        }
+        EndDrawing();
+
+
+    }
+
+    rlImGuiShutdown();
+    CloseWindow();
+    return 0;
+}

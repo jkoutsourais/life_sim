@@ -1,0 +1,31 @@
+FetchContent_Declare(googletest
+    GIT_REPOSITORY https://github.com/google/googletest.git
+    GIT_TAG        v1.15.2
+    GIT_SHALLOW    TRUE)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)   # match MSVC's default /MD runtime
+set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+# Newer clang flags a char8_t conversion inside gtest's printers, and gtest builds
+# itself with -Werror. Silence just that warning where the compiler knows it.
+include(CheckCXXCompilerFlag)
+check_cxx_compiler_flag(-Wno-character-conversion LIFE_SIM_HAS_WNO_CHAR_CONV)
+if (LIFE_SIM_HAS_WNO_CHAR_CONV)
+    target_compile_options(gtest PUBLIC -Wno-character-conversion)
+endif()
+
+include(GoogleTest)
+
+# One file per area. Each roadmap gate adds/extends files here; the gate is passed
+# only when its agreed tests exist and the whole suite is green (see docs/WORKFLOW.md).
+add_executable(life_sim_tests
+    test_genome.cpp
+    test_grn.cpp
+    test_physics.cpp
+    test_lifecycle.cpp
+    test_rng.cpp
+    test_determinism.cpp)
+target_link_libraries(life_sim_tests PRIVATE life_sim_core GTest::gtest_main)
+
+gtest_discover_tests(life_sim_tests DISCOVERY_MODE PRE_TEST)

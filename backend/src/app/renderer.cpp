@@ -3,6 +3,7 @@
 #include "imgui.h"
 
 #include "renderer.h"
+#include "systems.h"
 
 void Renderer::reset_camera(float world_w, float world_h) {
     camera_ = Camera2D{};
@@ -44,13 +45,32 @@ void Renderer::update_camera(float world_w, float world_h) {
 }
 
 
-void Renderer::render(const SimState& state, float world_w, float world_h) const {
+void Renderer::render(const SimState& state, float world_w, float world_h, float min_depth_light, float sun_intensity) const {
     ClearBackground(RAYWHITE);
 
     BeginMode2D(camera_);
 
-    DrawRectangleLines(0, 0, world_w, world_h, GRAY);
+    // --------------------------------------------------------------------- //
+    // ---------------------------DISTRIBUTE LIGHT-------------------------- //
+    // --------------------------------------------------------------------- //
+    int num_sections = world_h;
+    for (int i = 0; i < num_sections; ++i) {
+        float midpoint_y = ((world_h/num_sections) * i + ((world_h/num_sections)/2));
+        float light_intensity = depth_light_at_y(midpoint_y, world_h, min_depth_light) * sun_intensity;
+        const Color channel_color = {
+            static_cast<unsigned char>(std::min(255.f, 40.f * light_intensity)),
+            static_cast<unsigned char>(std::min(255.f, 120.f * light_intensity)),
+            static_cast<unsigned char>(std::min(255.f, 180.f * light_intensity)),
+            255,
+        };
+        DrawRectangle(0, static_cast<int>((world_h/num_sections) * i), static_cast<int>(world_w), static_cast<int>(world_h/num_sections), channel_color);
+    }
 
+    DrawRectangleLines(0, 0, static_cast<int>(world_w), static_cast<int>(world_h), GRAY);
+
+    // --------------------------------------------------------------------- //
+    // ---------------------------RENDER CELLS------------------------------ //
+    // --------------------------------------------------------------------- //
     for (size_t i = 0; i < state.x.size(); ++i) {
         Color c = { state.r[i], state.g[i], state.b[i], 255 };
         DrawCircleV({ state.x[i], state.y[i] }, state.radius[i], c);

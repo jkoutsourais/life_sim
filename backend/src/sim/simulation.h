@@ -1,0 +1,35 @@
+#pragma once
+
+#include <cstdint>
+#include <random>
+
+#include "sim_state.h"
+#include "systems.h"
+
+
+class Simulation{
+    public:
+        SimState state;
+        float dt = 1.0f / 60.f;
+        uint64_t seed;
+        std::mt19937 rng;   // init / serial fallback only — per-cell randomness uses CellRng (rng.h)
+        float world_width = 1280.f;
+        float world_height = 720.f;
+        float cell_radius_max = 20.f;
+        ForceParams force_params;
+        GenomeParams genome_params;
+        bool paused = false;
+        float time_scale = 1.f;
+        uint64_t tick = 0;
+        float day_period = 60.f;
+        float upkeep_rate = dt / (2 * day_period);
+        float sun_intensity = 0;
+        float min_depth_light = 0.2f;
+        float min_sun_intensity = 0.5f;
+
+
+        explicit Simulation(int cell_count, uint32_t seed);
+
+        void step(float& sim_accumulator);   // real-time: advances by dt * time_scale
+        void tick_once();                    // exactly one tick, ignores paused/time_scale
+};

@@ -1,0 +1,22 @@
+#pragma once
+#include <random>
+
+#include "sim_state.h"
+
+struct ForceParams {
+    float thrust_scale = 300.f;
+    float drag_coefficient = 0.5f;   // Stokes-like: drag = drag_coefficient * radius
+};
+
+void init_cells(SimState& state, std::mt19937& generator, int num_cells, float world_height, float world_width, float radius_max, float dt, const GenomeParams& genome_params);
+size_t add_cell(SimState& state);
+void print_cells(SimState& state);
+void accumulate_forces(SimState& state, const ForceParams& forces);
+void update_physics(SimState& state, float dt, const ForceParams& forces);
+void resolve_world_bounds(SimState& state, float world_height, float world_width);
+void remove_cell(SimState& state, size_t index_to_remove);
+void remove_dead_cells(SimState& state);
+void apply_energy_upkeep(SimState& state, float upkeep_rate);
+float depth_light_at_y(float y, float world_height, float min_depth_light);
+void update_cell_light(SimState& state, float sun_intensity, float world_height, float min_depth_light);
+void update_grn(SimState& state, float world_height, float dt);

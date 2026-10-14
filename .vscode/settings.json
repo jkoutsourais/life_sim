@@ -1,33 +1,35 @@
 {
-  "cmake.sourceDirectory": "${workspaceFolder}/backend",
-  "cmake.buildDirectory": "${workspaceFolder}/backend/build",
-  "cmake.generator": "Ninja",
-  "cmake.configureSettings": {
-    "CMAKE_BUILD_TYPE": "Debug"
-  },
-  "cmake.configureOnOpen": true,
+  // --- C/C++ tooling ---
+  // clangd is the single engine (driven by build/compile_commands.json, which is
+  // generated with clang-cl so clangd resolves everything natively).
 
-  "C_Cpp.default.compileCommands": "${workspaceFolder}/backend/build/compile_commands.json",
-  "C_Cpp.default.cppStandard": "c++20",
-  "C_Cpp.default.intelliSenseMode": "windows-msvc-x64",
+  // Keep cpptools' IntelliSense off so the two engines don't fight or double up.
   "C_Cpp.intelliSenseEngine": "disabled",
-  "C_Cpp.errorSquiggles": "disabled",
-  "C_Cpp.autocomplete": "disabled",
 
-  "clangd.path": "C:/Program Files/LLVM/bin/clangd.exe",
+  // Let clangd run the clang-cl driver to discover system include paths.
   "clangd.arguments": [
-    "--compile-commands-dir=${workspaceFolder}/backend/build",
     "--query-driver=C:/Program Files/LLVM/bin/clang-cl.exe",
     "--background-index",
-    "--clang-tidy=0",
     "--header-insertion=never"
   ],
-  "clangd.fallbackFlags": [
-    "-std=c++20"
-  ],
 
-  "editor.inlayHints.enabled": "off",
-  "C_Cpp.inlayHints.autoDeclarationTypes.enabled": "none",
-  "C_Cpp.inlayHints.parameterNames.enabled": "none",
-  "C_Cpp.inlayHints.referenceOperator.enabled": "none"
+  // Full completion experience for C/C++.
+  "[cpp]": {
+    "editor.quickSuggestions": { "other": true, "comments": false, "strings": false },
+    "editor.suggestOnTriggerCharacters": true,
+    "editor.parameterHints.enabled": true,
+    "editor.hover.enabled": "on",
+    "editor.inlayHints.enabled": "off"
+  },
+  "[c]": {
+    "editor.quickSuggestions": { "other": true, "comments": false, "strings": false },
+    "editor.suggestOnTriggerCharacters": true,
+    "editor.parameterHints.enabled": true,
+    "editor.hover.enabled": "on",
+    "editor.inlayHints.enabled": "off"
+  },
+
+  "editor.wordBasedSuggestions": "allDocuments",
+
+  "cmake.sourceDirectory": "C:/Users/jkout/Documents/life_sim/backend"
 }

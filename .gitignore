@@ -1,0 +1,11 @@
+# Editor / IDE
+/.vscode
+/.clangd
+/.idea/
+
+# CMake build output (canonical build is backend/build/)
+build/
+build-*/
+
+# Dear ImGui runtime layout file
+imgui.ini

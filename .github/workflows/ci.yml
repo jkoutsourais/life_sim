@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # Core sim + test suite on two compilers/platforms. No graphics needed.
+  test:
+    name: tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S backend -B backend/build-ci -DCMAKE_BUILD_TYPE=Release -DLIFE_SIM_BUILD_APP=OFF
+
+      - name: Build
+        run: cmake --build backend/build-ci --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir backend/build-ci -C Release --output-on-failure
+
+  # Make sure the raylib/ImGui dev app still compiles.
+  app:
+    name: app builds (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S backend -B backend/build-ci -DLIFE_SIM_BUILD_TESTS=OFF
+
+      - name: Build
+        run: cmake --build backend/build-ci --config Release --parallel

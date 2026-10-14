@@ -1,0 +1,49 @@
+#pragma once
+#include <vector>
+#include <cstdint>
+#include <Eigen/Dense>
+
+#include "genome.h"
+
+struct SimState {
+    std::vector<float> x, y, vx, vy, radius, energy, view_distance, current_sun_intensity;
+    std::vector<int> alive;
+    std::vector<uint8_t> r, g, b;
+    std::vector<Genome> genome;
+    std::vector<std::array<float, max_genome_size>> expr, expr_next;
+    std::vector<uint64_t> cell_id;
+    uint64_t next_cell_id = 0;
+};
+
+// --------- FIELD REGISTRY --------- //
+// The one list of every per-cell vector. Adding a field to SimState means adding it
+// here too — add_cell / remove_dead_cells / remove_cell all go through this.
+// (tests/test_lifecycle.cpp checks nothing was forgotten.)
+template <typename State, typename F>
+void for_each_field(State& s, F&& f) {
+    f(s.x); f(s.y); f(s.vx); f(s.vy); f(s.radius); f(s.energy);
+    f(s.view_distance); f(s.current_sun_intensity);
+    f(s.alive);
+    f(s.r); f(s.g); f(s.b);
+    f(s.genome);
+    f(s.expr); f(s.expr_next);
+    f(s.cell_id);
+}
+
+struct EigenMapState {
+    const size_t n;
+    Eigen::Map<Eigen::VectorXf> x, y, vx, vy, radius, energy, view_distance, current_sun_intensity;
+    Eigen::Map<Eigen::VectorXi> alive;
+    EigenMapState(SimState& s)
+        : n(s.x.size()),
+          x(s.x.data(), n),
+          y(s.y.data(), n),
+          vx(s.vx.data(), n),
+          vy(s.vy.data(), n),
+          radius(s.radius.data(), n),
+          energy(s.energy.data(), n),
+          view_distance(s.view_distance.data(), n),
+          current_sun_intensity(s.current_sun_intensity.data(), n),
+          alive(s.alive.data(), n)
+    {}
+};

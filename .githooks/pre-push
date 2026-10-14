@@ -1,0 +1,20 @@
+#!/bin/sh
+# Gate check: the push is blocked unless the app + tests build and the whole suite passes.
+# Enabled per clone with:  git config core.hooksPath .githooks
+# Note: this checks the working tree, so commit or stash stray edits first.
+
+cd "$(git rev-parse --show-toplevel)/backend" || exit 1
+
+echo "pre-push: building..."
+if ! cmake --build --preset default; then
+    echo "pre-push: BUILD FAILED - push blocked"
+    exit 1
+fi
+
+echo "pre-push: running tests..."
+if ! ctest --preset default; then
+    echo "pre-push: TESTS FAILED - push blocked"
+    exit 1
+fi
+
+echo "pre-push: all green"
