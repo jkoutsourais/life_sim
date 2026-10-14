@@ -1,762 +1,1171 @@
 # life_sim — Roadmap
 
-## Guiding principle
+A clean, step-by-step path forward. The first half of this document is the
+**reference** that constrains every step (the one-entity principle, the
+capability channels, the **GRN model**, the parallelism invariants). The second
+half is **the path**: numbered steps, each with an *exit gate* — what must become
+true and how you'll know — rather than a prescription of how to write it.
+Deferred and post-MVP material lives at the end.
 
-There is exactly one kind of entity in this simulation: **the cell**. There is
-no `Organism`, no `Creature`, no `Species`, no discrete "tier." A
-multicellular body is whatever connected component of bonded cells happens to
-exist at a given tick. The transition from single-celled to multicellular to
-"creatures" is *never coded* — it is an emergent consequence of cells gaining
-adhesion, signaling, and differentiated behavior through mutation and
-selection.
+---
 
-Everything below serves that principle. If a proposed feature can only be
-expressed by introducing a higher-order entity, we're doing it wrong and
-should find a cell-local formulation first.
+## 1. Guiding principle
 
-**Clarification — "organism as cache, not source of truth."** It is fine, and
-eventually necessary, to maintain a *derived* `clusters` data structure over
-the bond graph for performance (rigid-body fast paths, sleeping islands,
-locomotion at body scale, broadphase). What stays forbidden is treating that
-structure as authoritative: no cluster-level genome, no cluster-level
-life/death. The cluster table is a view that the simulator rebuilds; the
-cells are the truth.
+There is exactly one kind of entity: **the cell**. No `Organism`, no
+`Creature`, no `Species`, no discrete "tier." A multicellular body is whatever
+connected component of bonded cells happens to exist at a given tick. The
+transition from single-celled to multicellular to "creatures" is *never
+coded* — it emerges from cells gaining adhesion, signaling, and differentiated
+behavior through mutation and selection.
 
-A small refinement of the above: clusters above a size threshold are allowed
-to carry a **persistent ID** (so we can name, track, and curate them across
-ticks). That ID is still derived from bond topology — when a cluster forms
-or splits, IDs are reassigned by rules described in axis 6 — but once
-assigned, it's stable enough for "that big purple thing in the middle" to
-mean a specific cluster for as long as it exists. IDs never own genome and
-never persist if the underlying connected component dissolves.
+If a feature can only be expressed by introducing a higher-order entity,
+that's the wrong formulation — find the cell-local version first.
 
-**Clarification — engine vs. products.** The thing we are building first is
-the *engine*: a cellular sim that runs from primordial soup and produces
-emergent organisms. This is the "dev sim." Later, the same binary will gain
-two more modes: a **curation tool** that lets us freeze interesting evolved
-organisms into a species library, and a **public sim** that seeds those
-curated species into an ongoing ecosystem (alongside fresh primordial soup)
-for a public-facing server. Curation and public mode are real but explicitly
-**post-MVP**. We won't build them in the bite-sized steps below — but we
-also won't make architectural choices that preclude them. Anywhere a step
-introduces a data structure that will be needed for curation later (notable
-organism history, cluster IDs, snapshot serialization), this is called out.
+**Organism as cache, not source of truth.** A *derived* cluster structure over
+the bond graph is fine and eventually necessary (rigid-body fast paths,
+sleeping islands, broadphase, naming). What stays forbidden: cluster-level
+genome, cluster-level life/death, or any cluster authority over cell identity.
+Clusters above a size threshold may carry a *persistent ID* for naming and
+curation, but the ID is rebuildable from bond topology and never owns genome.
 
-## Capability channels (canonical reference)
+**Engine first, products later.** We are building the *engine* — a cellular sim
+that runs from primordial soup and produces emergent organisms (the "dev
+sim"). Two later modes reuse the same binary: a **curation tool** (freeze
+evolved organisms into a library) and a **public sim** (seed curated species
+into an ongoing ecosystem). Both are explicitly **post-MVP** — we don't build
+them in the steps below, but we don't make choices that preclude them.
 
-Every cell carries the same fixed set of **capability channels** — think of
-them as the laws of cellular physics, not biological choices. A cell can't
-evolve a *new* channel any more than it can evolve a new fundamental force.
-What evolution does is change how strongly each channel is expressed at any
-moment, set by the genome and (later) the GRN.
+---
 
-The canonical list, with the axis that introduces each:
+## 2. Capability channels (canonical reference)
 
-| Channel          | Shape          | Driven by                | Read by                                              | Introduced in |
-|------------------|----------------|--------------------------|------------------------------------------------------|---------------|
-| `motility`       | vec2 (x, y)    | GRN output               | Per-cell thrust force, cluster torque                | C6 / S3       |
-| `photosynthesis` | scalar [0..1]  | GRN output               | Metabolism: light + CO₂ → energy + O₂                | E7            |
-| `phagocytosis`   | scalar [0..1]  | GRN output               | Metabolism: consume neighbor cells                   | E7b           |
-| `respiration`    | scalar [0..1]  | GRN output               | Metabolism: energy + O₂ → CO₂ + upkeep               | E7            |
-| `contract`       | scalar [0..1]  | GRN output               | Adhesion: modulates bond `rest_length` (= muscle)    | A2 / S3       |
-| `stay_bonded`    | scalar [0..1]  | Genome (later GRN)       | Adhesion: parent–daughter bond on division           | A5            |
-| `rigidity`       | scalar [0..1]  | Genome (later GRN)       | Adhesion: scales bond `stiffness` (plant cell wall)  | A4            |
-| `openness`       | scalar [0..1]  | Genome                   | Adhesion: probability multiplier on collision-bond   | A4            |
-| `adhesion_tag`   | vec_T (T≈4)    | Genome                   | Adhesion: dot-product compatibility for bond formation | A3          |
-| `secretion`      | vec_K (K≈2–4)  | GRN output               | Signaling: deposits chemical k each tick             | S1 / S3       |
-| `sensitivity`    | vec_K          | Genome (→ GRN after S5)  | Signaling: gain on chemical k as GRN input           | S2 / S3       |
+Every cell carries the same fixed set of **capability channels** — the laws of
+cellular physics, not biological choices. Evolution changes *how strongly* each
+channel is expressed. From **step 1**, behavioral channels are **output genes of
+a small recurrent gene regulatory network (GRN)** built from the genome (the
+model is spelled out in §3); structural/capacity channels are plain genome
+scalars the GRN may later modulate. A cell can no more evolve a new channel than
+a new fundamental force.
+
+| Channel          | Shape          | Driven by              | Read by                                                | Step |
+|------------------|----------------|------------------------|--------------------------------------------------------|------|
+| `motility`       | vec2 (x, y)    | **GRN output**         | Per-cell thrust force, cluster torque                  | 1 |
+| `photosynthesis` | scalar [0..1]  | GRN output × genome capacity ceiling | Metabolism: light (→ + CO₂) → energy (+ O₂) | 1 / 2 |
+| `respiration`    | scalar [0..1]  | Genome capacity (GRN-gated later) | Metabolism: energy + O₂ → CO₂ + upkeep      | 7 |
+| `phagocytosis`   | scalar [0..1]  | GRN output             | Metabolism: consume neighbor cells                     | 8 |
+| `divide`         | scalar [0..1]  | **GRN output**         | Reproduction: per-tick **asexual** division probability (energy-gated) | 3 |
+| `mate`           | scalar [0..1]  | **GRN output**         | Reproduction: willingness to fuse gametes with a contact partner | 5 |
+| `sex`            | scalar / bit   | Genome                 | Reproduction: mating type (e.g. male/female); gates who can fuse with whom | 5 |
+| `contract`       | scalar [0..1]  | GRN output             | Adhesion: modulates bond `rest_length` (= muscle)      | 9 |
+| `stay_bonded`    | scalar [0..1]  | Genome (later GRN)     | Adhesion: parent–daughter bond on division             | 9 |
+| `rigidity`       | scalar [0..1]  | Genome (later GRN)     | Adhesion: scales bond `stiffness` (cell wall)          | 9 |
+| `openness`       | scalar [0..1]  | Genome                 | Adhesion: probability multiplier on collision-bond     | 9 |
+| `adhesion_tag`   | vec_T (T≈4)    | Genome                 | Adhesion: dot-product compatibility for bonding        | 9 |
+| `secretion`      | vec_K (K≈2–4)  | GRN output             | Signaling: deposits chemical k each tick               | 10 |
+| `sensitivity`    | vec_K          | GRN input gain         | Signaling: gain on chemical k as GRN input             | 10 |
 
 Rules:
 
-- `motility` is the only **vector** channel (direction matters); everything
-  else is a scalar per cell, or a vector indexed by `k` for the `[k]`-suffixed
-  ones.
-- Channels marked "Genome (later GRN)" start life as a genome column and
-  later migrate to a GRN output without changing any consumer.
-- These are the only "verbs" a cell can do. If a future feature wants a new
-  verb, **add it here first** — every consumer system reads from this set,
-  never from ad-hoc fields.
-- Posthoc analysis ("what species is this?") clusters cells by their channel
-  expression vector. No enum, ever.
-
-**Planned channel driver changes** (not blockers; do when you reach the
-listed step):
-
-- **`phagocytosis`** — E7 covers photosynthesis + respiration only.
-  Neighbor-eats-neighbor gets its own step **E7b** once the spatial hash
-  (P1) can find contact neighbors reliably. Until then, `phago_in` in the
-  energy balance can stay zero or use a stub.
-- **`sensitivity`** — starts as a genome column for S2/S3 plumbing. After
-  **S5**, promote to a GRN output so cells can dynamically tune receptor
-  gain (closer to real biology). Consumers keep reading the same
-  per-channel values; only the producer changes.
-
-## Parallelism & distribution invariants
-
-We're not parallelizing yet, but every architectural choice today should be
-compatible with multi-threading on one machine *and* spatial sharding across
-multiple machines later. These are the disciplines that keep that future
-cheap. Adhere to them now; the optimization work becomes mechanical when it
-arrives.
-
-1. **A tick is a pure function**: `next_state = step(prev_state, rng,
-   params)`. No hidden mutation, no module-level state, no singletons. Every
-   dependency is passed in.
-2. **No global mutable state.** RNG, world parameters, tick counter, time —
-   all live on `Simulation` or `SimState`. No `static` locals retaining
-   state across calls.
-3. **RNG is per-cell or per-task, not global.** When per-cell randomness
-   enters (mutation noise, collision-bond probability, Brownian kicks), use
-   a stateless counter-based RNG keyed by `(cell_id, tick, op_id)` — or give
-   each cell its own seed in `SimState`. `Simulation::rng` is fine for init
-   and serial fallback; never use it inside a per-cell loop that will one
-   day parallelize.
-4. **Double-buffer mutable state.** A tick reads from a "current" buffer
-   and writes to a "next" buffer, then swaps. Eigen SoA makes this cheap.
-   No system reads-then-writes the same field within a tick.
-5. **Locality via spatial hash.** All neighbor-dependent work goes through
-   axis-1 P1's spatial hash. No `O(N²)` iteration anywhere. This is what
-   lets future spatial sharding (one region per machine, halo cells across
-   borders) work without rewriting per-cell logic.
-6. **Deterministic reductions.** Force sums on a cell, food consumption at
-   a grid cell, etc. produce the same numeric result regardless of
-   iteration order. Default: iterate in stable id-order; revisit only if it
-   becomes a bottleneck.
-7. **Compound cell IDs.** A cell's identity is conceptually
-   `(region_id, local_id)`, not a single monotonic counter. Today every
-   cell is `(0, idx)`; tomorrow regions shard across machines without
-   renumbering. Plan to store IDs packed in a `uint64_t`.
-8. **Hardware-portable snapshots.** Serialization uses fixed-width
-   little-endian floats and ints. No pointer fields, no padding-sensitive
-   layouts. Same snapshot loads on any machine.
-9. **Systems own no long-lived state.** A "system" (physics, adhesion,
-   signaling, metabolism, division, …) is conceptually a free function
-   `system(prev, next, params)`. No member fields to synchronize. Trivially
-   wrappable in `parallel_for` or a task scheduler later.
-10. **Renderer reads from sim; sim never reads from renderer.** This lets
-    the dev renderer, the web frontend, and any future remote viewer all
-    coexist without affecting determinism. It's also what makes a future
-    `--no-render` headless mode trivial.
-
-When in doubt: ask "could two threads run this without locking?" If the
-answer needs an explanation longer than two sentences, the design needs
-fixing now, not later.
-
-## Current state (as of this commit)
-
-The backend is a minimal SoA (struct-of-arrays) particle simulator in C++ with
-Eigen, built with CMake.
-
-- `sim_state.h` — `SimState` holds parallel vectors for cell position
-  (`x`, `y`), velocity (`vx`, `vy`), `mass`, `radius`, `view_distance`, and
-  display color (`r`, `g`, `b`).
-- `systems.cpp` / `systems.h` — `init_cells` populates `SimState` with random
-  values; `print_cells` dumps positions; `advance_positions` does a vectorized
-  position update via Eigen `Map`.
-- `simulation.cpp` / `simulation.h` — `Simulation` owns a `SimState` and an
-  RNG, runs `step()` at a fixed `dt` (currently 1 s wall clock), and contains
-  `main()`. Loops twice and exits.
-
-What is **not** here yet: physics integration (velocities are unused), any
-notion of energy, neighbors, bonds, chemicals, division, mutation, death, or
-any frontend rendering. Just particles you can stamp positions for.
-
-## Direction
-
-We grow the simulation outward from the cell along six orthogonal axes,
-adding the *minimum* per axis to keep things working. None of these axes
-require any of the others to exist (with one prerequisite: axis 6 needs
-axis 4 to have something to cluster):
-
-1. **Physics** — real integration, bounded world, collisions, neighbor queries.
-2. **Energy & metabolism** — bootstrapped with a simple food field, then
-   replaced by a real substrate model (light + CO₂ + O₂ + organic) once
-   chemical infrastructure lands. Includes a global day/night cycle.
-3. **Reproduction** — division on energy threshold, mutation on division,
-   death on starvation. Selection appears the moment this axis exists.
-4. **Adhesion** — cells are free-floating; bonds form **on collision**, gated
-   by per-cell adhesion-tag compatibility and an "openness" trait. A separate
-   heritable `stay_bonded` trait controls whether a divided cell is born
-   bonded to its parent (clonal multicellularity). Bonds are sprung; they
-   break under stress. The single-cell ↔ multicellular spectrum lives here.
-5. **Signaling & GRN** — diffusible chemical grids and a tiny per-cell network
-   reading neighbors/chemicals to drive behavior. This is where body plans,
-   differentiation, and "creatures" emerge.
-6. **Clusters & performance** — a derived data structure over the bond graph
-   that lets us cheat physics on bonded groups (rigid-body fast path, sleeping
-   islands, cluster-scale locomotion, hierarchical broadphase) AND name
-   things long enough to be interesting (size-gated persistent IDs and a
-   running history of the most notable organisms the run has ever produced).
-   This is the axis that lets the cell count go from thousands to millions
-   *and* gives us hooks for curation later. Each cluster step is designed to
-   parallelize cleanly (no cross-cluster sync inside a tick).
-
-Two **parallel tracks** run alongside the cell axes:
-
-- **Dev renderer** (axis D, native raylib): in-process, runs from day one so
-  we can see what we're building. Eventually the basis for the Steam desktop
-  build. See the "Dev renderer" section under bite-sized challenges.
-- **Public web frontend** (axis V, browser + websocket): minimum-viable web
-  viewer for testing the eventual public sim. The full version (per-client
-  viewport, LOD, chat, stats) is in the Platform axis under post-MVP.
-
-## Next steps — bite-sized challenges
-
-Each challenge is scoped to roughly an hour of focused work. They are
-loosely ordered but mostly independent within an axis. Do them in any order
-that keeps you interested.
-
-### Currently working on (this batch, ~5 hours)
-
-These are the immediate next five steps. Each has explicit **Done when**
-criteria in its full description below. End state after all five: cells
-moving in a bounded world, rendered in a raylib window you can pan and zoom,
-with a live parameter overlay you can pause/tune from.
-
-1. **F1 — Velocity Verlet integration** *(Foundations)*
-2. **F2 — Bounded world with wall collision** *(Foundations)*
-3. **D1 — raylib window + cells as circles** *(Dev renderer)*
-4. **D2 — Camera2D with pan/zoom** *(Dev renderer)*
-5. **D3 — Dear ImGui parameter overlay** *(Dev renderer)*
-
-After this batch lands, the natural follow-ons are **F3** (drop the
-wall-clock sleep so the sim can run fast), **F4** (CLI args), **O1 + O3**
-(CSV snapshots + per-tick metrics), then **E1 + E2** to start making cells
-*do* something beyond drift.
-
-### Foundations
-
-- [ ] **F1. Velocity Verlet integration.** Replace the constant `(dx, dy)`
-      drift in `advance_positions` with a proper Velocity Verlet step:
-      `v += 0.5 * a * dt; x += v * dt; recompute a from current forces;
-      v += 0.5 * a * dt`. For now `a` is zero (no forces yet) so this
-      collapses to `x += v * dt` — but the structure is in place for when
-      spring bonds, collisions, drag, and chemical/motility forces start
-      contributing to `a`. Add per-cell `ax, ay` to `SimState` (or a
-      scratch buffer recomputed each step). Make `dt` a float (seconds),
-      not a `chrono::duration`, inside the step.
-
-      **Done when:**
-      - `SimState` has `ax, ay` (or you have a clearly-named scratch
-        acceleration buffer that's reset each tick).
-      - `Simulation::step()` runs the symmetric four-phase Verlet update.
-      - `dt` is a `float` (seconds) at the integration call site.
-      - Smoke check: cell at `(0, 0)` with `(vx=1, vy=0)` and `a=0` is at
-        `x = N * dt` after `N` ticks (verified by `print_cells` or a
-        quick assertion).
-      - Determinism check: same seed → same positions twice in a row.
-- [ ] **F2. Bounded world with wall collision.** Add `world_width`,
-      `world_height` on `Simulation` (or a `WorldConfig`). After integration
-      each tick, resolve each cell against the four world edges: clamp
-      center position to `[radius, world_width - radius] × [radius,
-      world_height - radius]`, and **reflect** velocity on the hit axis
-      (`vx = -vx * restitution` or `vy = -vy * restitution`). Use a
-      global `wall_restitution` (default `1.0` = perfect bounce; `< 1`
-      = energy loss). This is a **per-cell loop** — walls are four known
-      planes, not a spatial search; vectorized modulo wrap was rejected
-      in favor of visible tank edges.
-
-      **Done when:**
-      - World dimensions and `wall_restitution` live in one place, not
-        as magic numbers in hot loops.
-      - A cell at `(x_max - ε, y)` with `vx > 0` bounces: position stays
-        inside bounds and `vx` flips sign (× restitution).
-      - After thousands of ticks, no cell center is outside the
-        radius-adjusted box.
-      - `Simulation::step()` calls boundary resolution after
-        `update_physics`.
-- [ ] **F3. Drop the wall-clock sleep.** `step()` currently sleeps to a real
-      time. Move that into an optional debug "realtime" mode so the headless
-      sim can run as fast as the CPU allows.
-- [ ] **F4. CLI args.** Parse `--cells N --seed S --ticks T` in `main` so
-      experiments are reproducible without recompiling.
-
-### Observability
-
-- [ ] **O1. Snapshot to CSV.** Add `dump_csv(state, path)` that writes one row
-      per cell. Call it every N ticks. This is the first way you'll inspect
-      anything more complex than print statements.
-- [ ] **O2. Tiny Python plotter.** A `scripts/plot.py` that reads a CSV
-      snapshot and scatter-plots positions colored by `(r,g,b)`. Throwaway,
-      but invaluable for sanity-checking every later step.
-- [ ] **O3. Per-tick metrics line.** Print `tick, n_cells, mean_energy,
-      n_bonds` (zeros for fields that don't exist yet) to stdout each tick.
-
-### Physics (axis 1)
-
-- [ ] **P1. Uniform-grid spatial hash.** Build `O(N)` neighbor lookup: bucket
-      cells into a coarse grid by position, query the 9 surrounding cells of
-      each cell. Returns an `(i, j)` neighbor list. Do *not* use it yet.
-- [ ] **P2. Soft repulsion / collision.** Use the neighbor list to apply a
-      short-range repulsive force when `distance(i, j) < r_i + r_j`. Update
-      velocities, then positions. Damp velocity slightly each tick so things
-      settle.
-- [ ] **P3. Optional drag and Brownian noise.** Add linear drag (`v *= 1-k`)
-      and small per-tick gaussian velocity kicks. This keeps cells from
-      stalling in vacuum.
-
-### Energy & metabolism (axis 2)
-
-This axis has two phases. **Phase 1** (E1–E4) is a bootstrap using an
-undifferentiated "food" field — minimal, gets death/division/selection
-working end-to-end. **Phase 2** (E5–E8) replaces it with the substrate
-model (light + CO₂ + O₂) once chemical-grid infrastructure exists in S1.
-This is where plants and animals diverge for real.
-
-**Phase 1 — bootstrap food:**
-
-- [ ] **E1. Per-cell `energy` field.** Add `std::vector<float> energy` to
-      `SimState`, initialize from a distribution in `init_cells`.
-- [ ] **E2. Upkeep.** Each tick, subtract a small upkeep proportional to
-      `mass` (or constant) from every cell's energy. Mark cells with
-      `energy <= 0` as dead.
-- [ ] **E3. Cell death and compaction.** Implement a `remove_dead(state)` that
-      compacts every parallel array by overwriting holes with the last
-      element (swap-and-pop). Verify counts in your O3 metrics line.
-- [ ] **E4. Food grid (bootstrap, retired in E8).** Add a 2D
-      `Eigen::MatrixXf food` field over the world (e.g. 256×256). Each
-      tick: cells at position `(x,y)` consume from the nearest cell of the
-      grid; the grid regrows toward a max value at some rate. Tune so
-      things don't trivially die or trivially explode.
-
-**Phase 2 — real metabolism (substrate model):**
-
-- [ ] **E5. Day/night cycle (global sun).** A single global float
-      `sun_intensity(t) = max(0, sin(2π * t / day_period))`, updated each
-      tick. Surface in metrics and the parameter overlay. Optionally
-      modulate by a `depth_factor` so light dims with `y` (creates a
-      photic zone for free).
-- [ ] **E6. Substrate chemical grids.** Once S1's chemical grid exists,
-      add two specific grids: `co2` and `o2`. Both diffuse via the same
-      stencil S1 introduces, and both slowly decay/regenerate toward
-      atmospheric baselines. Initialize at rough equilibrium.
-- [ ] **E7. Photosynthesis + respiration reactions.** Per cell, per tick,
-      using the `photosynthesis` and `respiration` capability channels
-      (phagocytosis is a separate step, E7b):
-      - `photo = photosynthesis * sun_intensity(t,x,y) * min(co2_local, 1)`
-      - `resp  = respiration * min(o2_local, 1)`
-      - Energy: `energy += photo * eff_photo + phago_in * eff_phago
-        − resp * cost_resp − upkeep` (leave `phago_in = 0` until E7b).
-      - Chemicals: `co2_local -= photo; o2_local += photo;
-        o2_local -= resp; co2_local += resp` (all scaled by `dt`).
-- [ ] **E7b. Phagocytosis (neighbor consumption).** Own step — do not fold
-      into E7. Requires P1 spatial hash (and ideally P2 contact). When cell
-      `i` has high `phagocytosis` and a neighbor `j` is in contact /
-      overlap, transfer energy from `j` to `i` (and optionally kill or
-      shrink `j`). `phago_in` in the E7 energy balance is computed here.
-      This is what makes heterotrophs real; tune after photosynthesis
-      (E7) is stable.
-- [ ] **E8. Retire the bootstrap food grid.** Once E5–E7 (+ E7b when
-      ready) are tuned and populations can survive on photosynthesis +
-      phagocytosis alone,
-      delete the E4 grid (or keep behind `--legacy-food` for comparison
-      runs). Energy now flows entirely through the substrate cycle.
-
-### Reproduction (axis 3)
-
-- [ ] **R1. Division on threshold.** When `energy > divide_threshold`, halve
-      the parent's energy and append a daughter with the same parameters at a
-      small random offset. (Mutation comes next.)
-- [ ] **R2. Genome vector.** Add `Eigen::MatrixXf genome` (rows = cells, cols
-      = G, start with G=8) to `SimState`. Initialize random in `init_cells`.
-      Some columns can already replace the random fields you have today
-      (e.g. genome col 0 → max radius, col 1 → metabolism efficiency).
-- [ ] **R3. Mutation on division.** Daughter copies parent's genome row plus
-      a small gaussian perturbation. Add a global `mutation_sigma`.
-- [ ] **R4. Express genome.** Use 2–3 genome columns to actually control
-      something visible: cell radius, color, max speed. Now selection has
-      something to act on.
-
-### Adhesion (axis 4)
-
-The model: cells default to **free-floating** in an aqueous-feeling world
-(drag from P3, possibly Brownian kicks). They bond *only* when something
-makes them — most often a collision between two compatible cells, sometimes
-a division where the parent's `stay_bonded` trait is high. Both mechanisms
-write to the same bond list (A1) and are subject to the same physics (A2)
-and breakage (A6).
-
-- [ ] **A1. Bond list data structure.** A separate SoA: vectors of
-      `(cell_i, cell_j, rest_length, stiffness)`. Append-only for now;
-      compaction handled in A6 / A7.
-- [ ] **A2. Bond spring forces.** Each tick, for each bond, apply a Hookean
-      force pulling endpoints toward `rest_length`. Accumulate into the
-      per-cell `(ax, ay)` so Velocity Verlet (F1) integrates them
-      uniformly with all other forces.
-- [ ] **A3. Per-cell adhesion tag vector.** Add `Eigen::MatrixXf
-      adhesion_tag` (rows = cells, cols = T, start with T=4) to
-      `SimState`. Initialize from a small slice of the genome (R2) so it
-      is heritable from day one; if you do A3 before R2, just init random
-      and connect it to the genome later.
-- [ ] **A4. Collision-driven bond formation.** When P2's collision pass
-      finds two cells in contact that are not already bonded, compute
-      `compatibility = clamp(dot(tag_i, tag_j), 0, 1)` and form a bond
-      with probability `compatibility * openness_i * openness_j`.
-      `openness` is a single float per cell (genome-derived). Bond's
-      `rest_length` = sum of radii; `stiffness` = a function of
-      compatibility (more compatible → stiffer). This is the main way
-      multicellularity bootstraps.
-- [ ] **A5. Heritable `stay_bonded` trait → division bonds.** Add one
-      genome column for `stay_bonded` (0..1). When a cell divides, if
-      both `stay_bonded_parent` and `stay_bonded_daughter` exceed a
-      threshold, the daughter is born bonded to the parent with a
-      stiffness from the same trait. Otherwise the daughter is born
-      free-floating. This makes clonal multicellularity a heritable
-      strategy that selection can find. (Later, after S3, `stay_bonded`
-      becomes a GRN output rather than a fixed genome value — change is
-      mechanical.)
-- [ ] **A6. Bond breakage.** Break bonds when current length exceeds
-      `rest_length * break_factor`, or when either endpoint's
-      `stay_bonded` drops below a release threshold. Compact the bond
-      list by swap-and-pop, same pattern as cells.
-- [ ] **A7. Index stability on death.** When a cell dies and you
-      swap-and-pop in E3, you must rewrite all bonds that referenced the
-      moved cell. Centralize this in a `remove_cell(i)` helper used by
-      both death and any future removal. Also kill any bond whose
-      endpoint just died.
-
-### Signaling & differentiation (axis 5)
-
-- [ ] **S1. Single chemical grid.** Add `Eigen::MatrixXf chem0` like the food
-      grid. Cells deposit a small amount at their cell; each tick, diffuse
-      via a 3×3 stencil and decay.
-- [ ] **S2. Cell reads local chemical.** Each cell samples the chem grid at
-      its position and stores it in a per-cell `signal_in` vector. Doesn't
-      have to do anything yet — just plumb it.
-- [ ] **S3. Tiny per-cell GRN.** Store an `Eigen::MatrixXf weights` of shape
-      `(G_w, S_in + 1) → S_out` in the genome (or alongside it). Each tick:
-      `signal_out = tanh(W * [signal_in; bias])`. Have `signal_out[0]`
-      modulate motility or chemical secretion. Start with a single hidden
-      layer of width ~4.
-- [ ] **S4. Second chemical + Turing test.** Add a second chemical with
-      different diffusion/decay rates. With activator/inhibitor dynamics you
-      should be able to *manually* set genome weights that produce patterns.
-      No evolution required yet — just a sanity check that the GRN can
-      express interesting things.
-- [ ] **S5. Inheritance of GRN weights.** Weights mutate on division just
-      like the rest of the genome. Now you can leave the sim running and
-      look for emergent specialization within bonded clusters.
-- [ ] **S5b. Promote `sensitivity` to GRN output.** After S5, migrate
-      `sensitivity[k]` from fixed genome columns to GRN outputs so cells
-      can dynamically tune how strongly they read each chemical (receptor
-      gain). GRN inputs still include sampled chem concentrations; the
-      effective gain is `sensitivity[k]` each tick. No consumer changes —
-      only where `sensitivity` is written.
-
-### Clusters & performance (axis 6)
-
-Prerequisite: adhesion (A1–A2) exists, so there's a bond list to derive
-clusters from. Order matters more here than in other axes — each step builds
-on the previous one.
-
-- [ ] **C1. Connected components via union-find.** Build a `cluster_id`
-      vector (length = n_cells). On bond create: `union(i, j)`. On bond
-      break or cell death: mark the cluster dirty and rebuild it (BFS from
-      one endpoint) — cheaper than maintaining a fancy dynamic
-      connectivity structure. Each tick's metrics line gains `n_clusters`.
-- [ ] **C2. Per-cluster aggregates.** A `ClusterState` SoA with `com_x`,
-      `com_y`, `vx`, `vy`, `omega`, `total_mass`, `aabb_*`, `n_cells`,
-      `stiffness_score`. Recompute each tick by a single pass over cells
-      grouped by `cluster_id`. Invariant: no field on `ClusterState` is
-      ever read by anything that mutates cells directly — it's
-      visualization + physics scheduling only.
-- [ ] **C3. Size-gated persistent cluster IDs.** Most clusters are tiny
-      and ephemeral; we don't want to track every two-cell clump. Pick a
-      threshold (e.g. ≥ 8 cells). When a cluster *crosses* that
-      threshold, assign it a fresh persistent ID from a monotonic
-      counter and store it in a side map `{persistent_id →
-      cluster_metadata}`. While the cluster stays above threshold, it
-      keeps the ID across ticks. Rules for transitions:
-      - **Drops below threshold** → retire the ID (it goes into history,
-        see C4).
-      - **Splits** while above threshold → the larger surviving piece
-        keeps the ID; any other piece that's still above threshold gets
-        a new ID; small pieces are ID-less.
-      - **Merges** → larger ID wins; the other's metadata moves to
-        history.
-
-      IDs are derived data — they're rebuildable from bond topology over
-      time — but treated as stable enough for naming, curation, and the
-      "that big purple thing" affordance for both you and viewers.
-- [ ] **C4. Notable-organisms history.** Every K ticks, score each
-      currently-persistent cluster by a complexity metric (start simple:
-      `n_cells`; later: `n_cells * distinct_expression_profiles` once
-      GRNs exist). Maintain a top-X leaderboard (X = 50 or so) on disk.
-      Whenever a cluster enters the top-X for the first time, snapshot
-      its state — member cells' positions (relative to COM), genomes,
-      bonds, channel expressions — to a file under `history/`. Cheap
-      append-only. This **is** the seed of the future curation library:
-      when you later build the freeze/library tooling, you'll be
-      browsing this directory.
-- [ ] **C5. Rigid-body fast path.** For each cluster, compute a
-      `is_rigid` flag (e.g. mean bond stiffness above a threshold AND
-      cluster age above K ticks). When `is_rigid`: integrate the cluster
-      as a single 2D rigid body (linear + angular), and reconstruct each
-      member cell's `(x, y, vx, vy)` from a stored
-      `(local_x, local_y)` offset and the cluster's transform. Skip the
-      per-bond spring force pass entirely for rigid clusters — this is
-      where the big speedup lives.
-- [ ] **C6. Cluster-scale locomotion.** A cell's GRN gains a `thrust_x,
-      thrust_y` output. For free cells, thrust adds to the cell's own
-      force. For cells inside a rigid cluster, thrust applied at the
-      cell's local offset contributes both linear force and torque on
-      the cluster's COM. A fish-shaped cluster with thrusters along its
-      sides will naturally swim and turn.
-- [ ] **C7. Sleeping islands.** Track per-cluster KE. When KE stays under
-      a small threshold for K ticks, mark the cluster `asleep` and skip
-      its integration entirely. Wake on: external collision, bond
-      create/break in the cluster, GRN thrust above threshold from a
-      member cell. This is what makes 10⁵ cells viable on one thread.
-- [ ] **C8. Hierarchical broadphase.** Extend the P1 spatial hash so that
-      clusters above some size N_big are inserted by their AABB instead
-      of having each member cell inserted. Small clusters and free cells
-      stay in the per-cell hash. Two-tier queries: cluster–cluster for
-      bulk collisions, cell–cell for fine resolution inside or between
-      mixed cell soup.
-- [ ] **C9. Soft-cluster middle ground (optional).** For clusters that
-      aren't rigid enough for C5 but are still mostly cohesive,
-      integrate bulk velocity at the COM and apply only intra-cluster
-      spring forces as small perturbations around the bulk motion.
-      Cheaper than full per-cell physics, more flexible than rigid.
-
-### Dev renderer (axis D — parallel track, starts now)
-
-Native, in-process, raylib-based. Exists so we can see what we're building
-in seconds. Also the basis for the eventual Steam desktop build (same
-binary, just without network code).
-
-**Architectural invariant**: the renderer is a *consumer* of `SimState`,
-never a producer. Multiple renderers (dev + future web + future PNG dump)
-can coexist; they read state, write nothing back to it. This is also
-parallelism invariant #10.
-
-The basic half (D1–D3) is the immediate "this batch" work. The upgrade half
-(D4–D10) lands progressively as the sim becomes worth photographing.
-
-#### Basic — minimum visual feedback
-
-- [ ] **D1. raylib window + cells as circles.** Add raylib via
-      `FetchContent` in CMake (or system install). Create
-      `renderer.h` / `renderer.cpp` with a `Renderer` class exposing
-      `void render(const SimState&, const Camera2D&)`. In `main`: open a
-      window, run a frame loop, call `sim.step()` per frame (subject to
-      D3's pause), then `renderer.render(...)`. Cells drawn at `(x, y)`
-      with `radius`, color `(r, g, b, 255)` via `DrawCircle`.
-
-      **Done when:**
-      - The binary opens a window and shows N cells as filled circles.
-      - With F1 done, you can watch them drift in their initial
-        velocities.
-      - Closing the window exits cleanly (no leaks, no crash on shutdown).
-      - The `Renderer` is a class behind a method (`render`) — the seam
-        for future renderer implementations (D5/D6/D7) exists even with
-        just one implementation.
-- [ ] **D2. Camera2D with pan/zoom.** Add a raylib `Camera2D` (held by
-      `Renderer` or threaded through). Right-mouse drag pans; mouse
-      wheel zooms toward the cursor. Zoom clamped to a sensible range
-      (e.g. `0.1f` to `8.0f`).
-
-      **Done when:**
-      - You can right-drag to pan around the world.
-      - Mouse wheel zooms in/out, recentering on the cursor.
-      - Sim coords are untouched by camera state; only the rendered view
-        transforms.
-      - You can zoom in on a single cell and out to see the whole world.
-      - Pressing a key (e.g. `R`) resets the camera to a known default.
-- [ ] **D3. Dear ImGui parameter overlay.** Integrate ImGui via
-      `rlImGui` (a thin raylib binding). Add a floating panel with:
-      - tick count (read-only)
-      - FPS (read-only)
-      - cell count (read-only)
-      - a **Pause** toggle (consumed by `Simulation`)
-      - at least one live slider that mutates a sim parameter — start
-        with `time_scale` (a float multiplier on `dt`), which is the
-        simplest and most immediately useful parameter.
-
-      **Done when:**
-      - The overlay panel renders on top of the world.
-      - Pausing freezes cell motion; unpausing resumes.
-      - Dragging the `time_scale` slider visibly speeds up / slows down
-        motion.
-      - The overlay can be toggled hidden with a key (e.g. `F1`).
-      - All slider-mutable parameters live on `Simulation` (or a
-        `SimParams` struct) — not on the renderer or in globals
-        (parallelism invariants #2 and #10).
-
-#### Upgrade — once cells are doing things worth showing
-
-- [ ] **D4. Sprite rendering.** Replace `DrawCircle` with `DrawTexture`
-      per cell, using a small pre-generated sprite (a soft-edged
-      gradient blob, procedurally drawn at startup is fine). Color tint
-      comes from `(r, g, b)`. This is your first step toward "looks like
-      a game, not a debug viewer."
-
-      **Done when:**
-      - Cells render as soft-edged sprites, not flat circles.
-      - At zoom 1.0, each sprite is approximately `2 * radius` pixels.
-- [ ] **D5. Instanced rendering.** Switch to one batched draw call for
-      all cells via `DrawMeshInstanced` (or a custom VAO + per-instance
-      attribute buffer). Per-instance data: `(x, y, radius, r, g, b)`
-      plus headroom for genome/expression data later. One draw call
-      per frame regardless of N.
-
-      **Done when:**
-      - 100k cells render at 60fps in typical viewports (smoke test;
-        actual N may be limited by sim, not renderer).
-      - Rendering is no longer the bottleneck for N up to at least
-        100k.
-      - The `Renderer` still receives only `SimState` + camera; it
-        builds the instance buffer internally each frame.
-- [ ] **D6. Procedural per-cell shader (genome → pixels).** Once cells
-      have capability channels (E7 + S3), extend the per-instance buffer
-      to carry the channel expression vector. Write a fragment shader
-      that paints each sprite procedurally from those values:
-      `photosynthesis` strong → chlorophyll-green tint + leaf-vein
-      noise; `phagocytosis` strong → darker red + spiky outline;
-      `rigidity` strong → harder-edged silhouette. No sprite atlas
-      needed — each cell looks unique because its genome paints it.
-
-      **Done when:**
-      - Two cells with different channel expressions visibly look
-        different without any sprite-asset changes.
-      - A debug toggle falls back to flat color for comparison.
-- [ ] **D7. Field rendering for low zoom (Lenia-style).** Render the
-      world as a single fullscreen quad with a shader that reads a
-      density-field texture (built each frame from cell positions, CPU
-      scatter is fine to start). Cells blur together into organic blobs
-      at low zoom. One draw call regardless of N.
-
-      **Done when:**
-      - At low zoom, the world renders as smooth merged blobs with
-        color contribution from each cell's `(r, g, b)`.
-      - Cost is bounded by texture resolution, not N.
-- [ ] **D8. LOD switch (zoomed-in sprites ↔ zoomed-out field).** Pick
-      the renderer mode automatically based on the current
-      pixels-per-cell ratio: D5/D6 (instanced + procedural shader)
-      when zoomed in, D7 (field rendering) when zoomed out. A small
-      crossfade range avoids popping.
-
-      **Done when:**
-      - Zooming smoothly transitions between modes.
-      - At any zoom, framerate stays above 60fps for the target cell
-        count.
-- [ ] **D9. Post-processing pass.** Render the world to a
-      `RenderTexture2D`, then draw it to screen through a shader doing
-      bloom + vignette + subtle color grading. This is the "2D scene
-      feels alive" delta.
-
-      **Done when:**
-      - Bright cells have a soft glow / halo.
-      - Edges fade gently to dark via vignette (toggleable).
-      - The pass is one fullscreen quad, costs near zero on modern GPUs.
-- [ ] **D10. Multi-renderer coexistence.** Refactor so multiple
-      renderers can attach to one `Simulation`: dev raylib renderer,
-      future web/websocket renderer, optional PNG-dump renderer for
-      time-lapses. They all receive `SimState` after each tick; none
-      modify it. Adding a new renderer is purely additive.
-
-      **Done when:**
-      - `Simulation` exposes an observer list (or a `current_state()`
-        accessor pulled after each tick) that all renderers consume.
-      - A `--no-render` CLI flag disables the raylib renderer for
-        headless runs.
-      - A `--png-dump every-N` flag (stretch) writes frames to disk for
-        time-lapse video assembly.
-
-### Public web frontend (axis V — parallel track, pick up later)
-
-This is the **minimum** browser-side view for testing the eventual public
-sim. Architecture is still (A): sim runs natively, browser clients connect
-over websocket and render what they're sent. The fleshed-out version
-(per-client viewport, level-of-detail, ephemeral chat, ambient stats
-overlay) lives in the Platform axis under "Post-MVP axes."
-
-Don't start this until D1–D3 are in and you've spent some time with the
-dev renderer. The web side is only useful once you actually want non-dev
-people to see something.
-
-- [ ] **V1. Single-client websocket broadcast.** Every N ticks,
-      broadcast a binary blob `(n, [x, y, r, g, b, radius] * n)` over a
-      single websocket connection. No viewport, no LOD, no chat.
-- [ ] **V2. Canvas client.** Tiny static page that connects, parses the
-      blob, and draws filled circles. No frameworks.
-- [ ] **V3. Bond rendering.** Send a second blob of bond endpoint pairs,
-      draw as lines underneath the circles.
-- [ ] **V4. Chemical overlay.** Send the chem grid downsampled, render
-      as a semi-transparent heatmap. This is when you'll start *seeing*
-      the GRN.
-
-## What I'm deliberately not doing yet
-
-- No `Organism` / `Body` struct *as a source of truth*. The derived
-  `ClusterState` table (axis 6) is allowed and encouraged, and clusters above
-  a size threshold may carry a persistent ID for naming/tracking — but the
-  ID is rebuildable from bond topology, the cluster never owns cell
-  identity, and it never has its own genome.
-- No species as a *simulation primitive*. (Species as a *curation artifact*
-  — a frozen genome blueprint on disk — is a future axis; see below.) The
-  live sim never branches on "what species is this cell"; it only sees cells
-  and their genomes.
-- No predator/prey distinction. A cell whose metabolism happens to digest
-  other cells *is* a predator.
-- No neural nets larger than ~4 hidden units. We're not training models —
-  we're letting mutation search a tiny weight space.
-- No GPU. Everything stays Eigen on CPU until single-thread N has stopped
-  being interesting. The axis-6 work is what defers that day; expect to push
-  to 10⁵–10⁶ cells on CPU once C5+C7 land.
-
-## Revisit later (committed, not blockers)
-
-Small follow-ups already agreed; tackle when you reach the parent step:
-
-| When              | What |
-|-------------------|------|
-| With **E7**       | Keep photosynthesis + respiration only; do not implement neighbor-eating in E7. |
-| **E7b** (after P1/P2, post-E7) | Dedicated phagocytosis step: spatial-hash contact → energy transfer / prey death. |
-| After **S5**      | **S5b**: promote `sensitivity` from genome to GRN output for dynamic receptor tuning. |
-
-See also the "Planned channel driver changes" bullets under Capability
-channels.
-
-## Post-MVP axes (acknowledged, not built yet)
-
-These are real and we will get to them, but they're deliberately out of
-scope for the bite-sized challenges above. They're listed here so the
-choices we make now don't accidentally preclude them.
-
-- **Curation & species library.** Tools for the dev (you) to browse the
-  notable-organisms history from C4, pick organisms worth keeping, freeze
-  them (both as founder genomes and as full developed-organism snapshots),
-  tag/name them, and save them into a species library file. The library is
-  just a directory of serialized blueprints on disk.
-- **Public-mode runtime.** Same binary, different CLI mode (`--mode
-  public`). On startup: load species library, seed copies of each species
-  into the world, and *also* keep some primordial-soup spawn rate so new
-  lineages can still emerge alongside the curated ones. Whether evolution
-  is locked, slow-drifting, or full-rate in public mode is a knob to be
-  decided closer to launch.
-- **Network/platform layer.** Decoupling the sim from `main` so it can be
-  driven by a server thread; binary websocket fan-out to many viewers; per-
-  client viewport tracking with level-of-detail aggregates; ephemeral chat;
-  ambient stats overlay; snapshot/restore so the public ecosystem survives
-  restarts. (Sketched in chat as the "Platform axis"; not yet inlined into
-  these challenges.)
-- **Native packaging.** A standalone build with the dev renderer
-  (axis D) as the embedded renderer, no network code, suitable for offline
-  distribution. Keeps the Steam-eventually path open.
-- **Parallelism (single machine).** Multi-thread the per-cell systems
-  (physics integration, GRN evaluation, signaling deposit, metabolism)
-  using `std::execution::par_unseq` or OpenMP. Sleeping islands (C7)
-  parallelize trivially — different awake clusters can step on different
-  threads with no cross-cluster data sharing inside a tick. Per-cell RNG
-  must be in place first (see invariant #3). Expect a clean 4–8× speedup
-  on a modern CPU once invariants are honored, with very little code
-  change.
-- **Distribution (multi-machine).** Shard the world into rectangular
-  regions across machines; each region is a sub-sim with halo cells from
-  its neighbors. Once-per-tick: exchange halo state via UDP or QUIC,
-  reconcile cells that crossed region boundaries, advance. Compound cell
-  IDs (`(region_id, local_id)`, invariant #7) and hardware-portable
-  snapshots (invariant #8) are the architectural prerequisites; both are
-  already designed in. Public-mode multi-shard servers are the eventual
-  target.
+- `motility` is the only **vector** channel; everything else is a scalar per
+  cell, or a vector indexed by `k`.
+- **Behavioral** channels (`motility`, `photosynthesis`, `divide`, `mate`,
+  `secretion`, `phagocytosis`, `contract`) are **GRN outputs** — the network
+  decides them each tick from what the cell senses. `photosynthesis` is the GRN
+  output *scaled by a structural **genome capacity ceiling*** (how good a cell
+  *can* be at it). **Structural** channels (`sex`, `respiration`, `rigidity`,
+  `openness`, `adhesion_tag`, `stay_bonded`) are genome scalars the GRN may later
+  *modulate*, never replace. Either way the consumer reads the same channel value
+  — only the producer differs.
+- **The GRN's inputs grow additively.** It starts (step 1) reading what already
+  exists — local light, depth, own energy — and gains new inputs (crowding,
+  chemicals, body-axis position) as later steps add them. Adding an input is a
+  weight-column append, not a redesign. Reserved **positional-identity** internal
+  genes (§3.12) gain their positional inputs at step 11. This is the no-stopgap
+  discipline: never fake a behavior with a throwaway fixed bias and rebuild it as
+  a GRN later — wire the GRN once and feed it more over time.
+- These are the only verbs a cell can do. A new verb gets **added to this
+  table first** — every consumer reads from this set, never from ad-hoc fields.
+- "What species is this?" is a *posthoc* clustering over expression vectors.
+  No enum, ever.
+
+Axis M (deferred) will add to this table before wiring: `buoyancy` (effective
+density) and `respiration_aquatic` / `respiration_aerial`.
+
+---
+
+## 3. The GRN model (read this before step 1)
+
+This is the heart of the project, and it's new ground for you, so this section
+explains the *concept* — three-layer separation (§3.1), dynamics (§3.2), what
+to store per cell (§3.3), how the weighted sum works (§3.4), sigmoid and scaling
+(§3.5), the **evolvable-but-capped topology** that lets network size itself
+evolve (§3.6), **positional identity genes** for segmented body plans (§3.12),
+the genome encoding and **stable gene IDs for sexual crossover** (§3.9) — and
+points you at where to learn more (§3.10). It deliberately stops
+short of full implementation; the gates in §6 are where you build it.
+
+**The encoding, in one breath:** every cell carries a network of up to `G_max`
+genes. Fixed input and output gene slots are reserved (so the sim always has a
+reliable `motility`/`photosynthesis`/`divide`/… to read), while **which internal
+genes and which connections are active is itself heritable and mutable** — so
+network size and wiring evolve, not just weights. Storage stays fixed-size
+(capacity arrays + an active mask) so the layout, double-buffering, and future
+OpenMP stay simple. Every gene and connection carries a **stable ID** so two
+parents' genomes can be aligned and crossed over for **sexual reproduction**.
+This is "Option B" from our design chat.
+
+### 3.1 The three things that must stay separate
+
+The single most important idea. Keep these three as distinct objects in your
+head and in the code; conflating them is the classic mistake.
+
+1. **Genome** — the *heritable, mutatable description* that builds the network:
+   connection weights, biases, **which genes/connections are active** (topology),
+   and a **stable ID per gene/connection** (§3.9). Static across a cell's life.
+   Passed to offspring — copied + mutated (asexual) or crossed over + mutated
+   (sexual). This is the only thing evolution sees.
+2. **Expression state** — the network's *per-cell working memory*: one
+   continuous level in `[0, 1]` per gene, updated every tick. It is **born
+   fresh** (reset at birth) and **never inherited**. Two clones with
+   identical genomes can hold completely different expression states because
+   they've lived through different surroundings.
+3. **Phenotype** — what the cell *does* this tick, read directly off the
+   designated **output genes'** expression levels. No separate storage; the
+   phenotype is just a view of certain genes.
+
+> If you ever find yourself copying expression state to a daughter, or storing
+> phenotype somewhere the genome doesn't derive it from, stop — a boundary has
+> leaked.
+
+### 3.2 The network dynamics
+
+Each cell runs a network whose **values and topology both come from its genome**
+(unlike a fixed-shape net, different cells can have different active genes and
+wiring — see §3.6). Genes come in three roles:
+
+- **Input genes** — their level is *clamped* each tick from the environment
+  (e.g. local light, a food/chemical gradient, local crowding, own energy).
+  They don't integrate; they're forced.
+- **Internal / recurrent genes** — hidden state. These are what give the
+  network memory and let it form attractors.
+- **Output genes** — read off as phenotype (motility force, photosynthesis
+  rate, division probability, …).
+
+Every non-input gene updates as a **leaky-integrated, sigmoid-squashed weighted
+sum** of all genes' current levels plus a per-gene bias. Conceptually, per gene
+`i`:
+
+```
+total_i      = Σ_j ( W[i,j] * level_j )  +  bias_i        // who regulates gene i
+target_i     = sigmoid( total_i )                          // squash into [0,1]
+level_i(t+1) = level_i(t) + (dt / tau_i) * (target_i - level_i(t))   // leaky integrate
+```
+
+- **`W` and `bias`** come from the genome. `W[i,j]` is "how strongly gene `j`
+  regulates gene `i`" (positive = activate, negative = repress).
+- **`sigmoid`** keeps levels bounded in `[0, 1]`.
+- **The leak term (`tau_i`)** is what makes it *continuous and stateful* rather
+  than a snap-to-value. Big `tau` = sluggish, long memory; small `tau` = fast,
+  reflexive. **`tau` is per-gene and genome-encoded from day one** (§3.3): each
+  gene evolves its own time constant, floored at `tau_i ≥ dt` for stability.
+
+This exact form — continuous units that leak toward a squashed weighted sum — is
+a **CTRNN** (continuous-time recurrent neural network) in the neural-net
+literature and an **artificial regulatory network** in the ALife literature.
+They're the same animal; you're picking the GRN framing on purpose.
+
+### 3.3 Per-cell data layout (Option B — capped, evolvable topology)
+
+The key idea: **fixed-size storage, variable effective network.** Pick a maximum
+gene budget `G_max` (e.g. 16–32). Every cell allocates arrays of that size, but
+an **active mask** says which genes/connections are really "switched on." Network
+*size and wiring* evolve by flipping mask bits; weights evolve by perturbation.
+Memory layout stays rectangular, so `remove_cell` swap-and-pop, double-buffering,
+and OpenMP all stay trivial. A **weight is a property of a connection** (a pair
+of genes), never of a single gene.
+
+| What | Shape | Heritable? | Updated when? |
+|------|-------|------------|---------------|
+| **Weight matrix `W`** | `G_max × G_max` floats | yes (genome) | mutated on reproduction |
+| **Bias** | `G_max` floats | yes (genome) | mutated on reproduction |
+| **Time constant `tau`** | `G_max` floats (per gene) | yes (genome) | mutated on reproduction |
+| **Node-active mask** | `G_max` bits | yes (genome) | structural mutation |
+| **Connection-active mask** | `G_max × G_max` bits | yes (genome) | structural mutation |
+| **Gene IDs** | `G_max` stable ints | yes (genome) | assigned once, never reused (§3.9) |
+| **Node role** | `G_max` tags (in/internal/out) | yes (genome) | fixed for I/O slots |
+| **Expression (current)** | `G_max` floats in `[0,1]` | **no** | every tick |
+| **Expression (next)** | `G_max` floats in `[0,1]` | **no** | written during tick, swapped after |
+
+- **Reserved I/O slots.** The first slots are permanently typed as the input and
+  output genes (the channels in §2). They are never deactivated or repurposed, so
+  the sim always has a reliable `motility`/`divide`/… to read. Only the
+  **internal** slots and the **connections** are free to switch on/off.
+- **Reserved positional-identity slots (§3.12).** A small block of internal gene
+  slots is permanently typed as **positional identity** genes — the Hox-like layer.
+  Reserve them in the `G_max` layout from step 1 (like I/O slots); wire their
+  inputs and developmental rules at **step 11**. They are never deactivated or
+  repurposed once reserved.
+- **Active mask = topology.** An inactive node/connection contributes nothing to
+  the weighted sum (treat as zero / skip). Evolution adds an internal gene by
+  flipping a node-active bit; adds a pathway by flipping a connection bit.
+- **Gene IDs** are stable historical markers (§3.9) — they are what let two
+  parents' genomes be *aligned* for sexual crossover (§3.11).
+- **Per-gene `tau`** (your call, from day one): each gene carries its **own**
+  heritable time constant (§3.4 leak step uses `tau_i`), so evolution can make
+  some genes fast sensors and others slow integrators/memory. It is a normal
+  genome float — mutated by perturbation, crossed over by gene ID — not a global
+  constant. Keep it floored at `tau_i ≥ dt` for stability (§3.4).
+- **Expression** = one level per (active) gene, double-buffered (invariant #4),
+  **reset at birth**, never inherited (§3.1).
+- **Cost of the cap:** unused slots waste a little memory and compute; `G_max` is
+  a hard ceiling on brain size. Both are acceptable prices for a rectangular,
+  parallel-friendly layout. (If you ever truly need unbounded length, that's the
+  optional Banzhaf path in §8 — not planned.)
+
+**Storage shape:** a per-cell `Genome` struct (the heritable arrays above) in a
+`vector<Genome>` parallel to the SoA, plus current/next expression blocks. **All
+of it must ride along in `remove_cell` swap-and-pop**, or a dead cell's brain
+lands on a survivor's body.
+
+**Input genes:** their expression is clamped from the world each tick; they don't
+use the weighted-sum update (their incoming connections are ignored).
+
+### 3.4 The weighted sum — not a global budget
+
+For each **non-input** gene `i`, each tick:
+
+1. **Gather:** for every gene `j`, add `level_j × W[i,j]`. Add `bias_i`. This
+   total is gene `i`'s net regulatory push — a **vote tally**, not a shared
+   budget.
+2. **Squash:** `target_i = sigmoid(total_i)` (possibly scaled — §3.5).
+3. **Leak:** move `level_i` toward `target_i` over `dt / tau_i`.
+
+There is **no rule** that expressions across genes must sum to ≤ 1. Each gene
+gets its **own** 0..1 bound from sigmoid, independently. All G genes can sit near
+1.0 at once.
+
+Example (gene `i` fed by light and energy):
+
+- light level 0.8, weight +2.0 → +1.6
+- energy level 0.3, weight −1.0 → −0.3
+- bias −0.5
+- **total = 0.8** → sigmoid ≈ 0.69
+
+Positive weights = gene `j` activates `i`; negative = represses. Self-connections
+`W[i,i]` and output→internal feedback are allowed and wanted — that's recurrence
+and memory.
+
+### 3.5 Sigmoid, saturation, and input scaling
+
+**Sigmoid's job:** map any real `total_i` into `[0,1]`. `sigmoid(10000) ≈ 1` and
+`sigmoid(−10000) ≈ 0` — saturation is intentional, not a bug.
+
+| `total_i` (approx.) | sigmoid output | Regime |
+|---------------------|----------------|--------|
+| −4 … +4 | 0.02 … 0.98 | **Responsive** — inputs change behavior |
+| far from 0 | ≈ 0 or ≈ 1 | **Saturated** — gene is a hard switch |
+
+**What keeps genes responsive at step 1:** normalized inputs (light, energy
+already ~0..1), **modest initial weights** (e.g. roughly −1..1), small mutation
+steps. Selection favors networks that still react to light/dark.
+
+**When more connections arrive** (more inputs, dense recurrence), weighted sums
+grow and genes saturate more often. You do **not** need a different sigmoid
+function per gene — scale the **input to** sigmoid instead:
+
+- **Fan-in scaling (structural):** `sigmoid(total_i / sqrt(fan_in_i))` or
+  `total_i / fan_in_i`. Adding a new input column to `W` auto-rescales; no extra
+  genome. Good default when inputs grow additively (§2).
+- **Per-gene gain (genome):** `sigmoid(total_i * gain_i)` or
+  `sigmoid(total_i / scale_i)` with one float per gene in the genome — evolvable
+  sensitivity. Distinct from **`tau`** (how fast expression drifts toward target)
+  and from **bias** (baseline push).
+
+**Start step 1 with plain sigmoid.** Add fan-in or gain scaling only if debug
+shows most genes pinned at 0/1 and behavior looks inert. Saturation on an output
+gene (e.g. divide) is often desirable — a confident switch, not a bug.
+
+### 3.6 Network size as an evolvable trait (within a cap)
+
+Internal genes = hidden state = **memory/compute budget**. With Option B (§3.3)
+you **don't pick a fixed internal count** — you pick a *maximum* (`G_max`) and
+let evolution decide how many internal genes and connections to actually switch
+on. "Brain size" becomes a heritable trait selection can grow or shrink, paid for
+in upkeep (see step 3's complexity-cost "sit with").
+
+- **`G_max` (you choose, fixed):** the ceiling. Start modest — total ~16–32 genes
+  (inputs, outputs, ~3–4 reserved positional-identity slots §3.12, ~6–10 free
+  internal slots). Raising it later widens what's *possible* but enlarges the
+  search space and per-cell cost.
+- **Active count (evolution chooses):** how many internal slots/connections are
+  on, per lineage. A cell can evolve toward a lean reflex network or a larger
+  stateful one, as selection favors.
+
+**Why a cap at all?** It keeps storage rectangular and parallel-friendly (§3.3)
+and bounds worst-case `O(G_max²)` cost. Unbounded length/duplication is the
+optional Banzhaf direction (§8) — explicitly not planned, because Option B
+already gives evolvable size.
+
+**Still prefer growing *senses* (new input genes, §2) over raising `G_max`** —
+more inputs usually buy more "smart" behavior than more hidden nodes, and adding
+an input is a column-append. Raise `G_max` only if lineages are clearly pinned
+against the ceiling with useful behavior still improving.
+
+**Relation to "I made creatures, they evolved" (David Miller / biosim):** his
+"sensory / internal / action neurons" map to input / internal / output genes; his
+genome is a **list of connection genes** whose presence defines topology — which
+is exactly what the active masks + gene IDs here encode, just in fixed-capacity
+arrays instead of a variable-length list. His net is mostly feed-forward per
+step; this design is **recurrent with leaky integration** so expression state
+carries history and identical genomes can differentiate (§3.7).
+
+### 3.7 Why recurrent, not feed-forward
+
+A feed-forward net is a pure function: same inputs → same output, no memory. A
+**recurrent** network has internal state that persists across ticks, so it can
+settle into different **stable expression patterns (attractors)** depending on
+its history. That buys you two things you actually want:
+
+- **Memory** — a cell can "remember" it was recently in light and keep acting
+  on it for a while.
+- **Differentiation** — *the same genome* can rest in different attractors in
+  different cells, so a uniform clonal blob can split into cells that behave
+  differently. This is the mechanism behind body plans later (steps 10–11). You get
+  it for free from recurrence; a feed-forward net cannot do it.
+
+To build intuition about attractors and fixed points, the dynamical-systems
+view (Strogatz, *Nonlinear Dynamics and Chaos*) and Kauffman's random Boolean
+networks (*The Origins of Order*) are the canonical sources.
+
+### 3.8 Stochastic outputs
+
+Actions that should be probabilistic — dividing, maybe secreting — **fall out
+naturally**: treat the relevant output gene's level (already in `[0, 1]`) as a
+per-tick probability and roll against it with the per-cell RNG (invariant #3).
+No special machinery; the network learns to raise/lower the probability.
+
+### 3.9 Genome encoding — direct, capped, evolvable topology + stable IDs
+
+**The encoding (Option B), built from day one:** the genome is the fixed-capacity
+arrays of §3.3 — weights, biases, node/connection active masks, gene IDs, node
+roles. There is **no decoder**: the genome *is* the network parameters and
+wiring, read directly. This is what makes it the no-stopgap choice — topology is
+evolvable immediately, not "fixed now, variable later."
+
+**Mutation operators** (applied on reproduction):
+
+- **Weight / bias perturbation** — small Gaussian nudges to active values.
+- **Add / remove connection** — flip a connection-active bit (only between active
+  genes).
+- **Add / remove internal gene** — flip a node-active bit; a newly activated gene
+  gets a fresh **gene ID** (never reused).
+- **`tau` perturbation** — small Gaussian nudge to each active gene's per-gene
+  time constant (§3.3), clamped to `tau_i ≥ dt`. (Optionally `gain` too, if you
+  later encode it per gene.)
+
+**Stable gene IDs (why they matter now).** Every gene/connection slot carries an
+ID that is assigned once when it first activates and never reused — a "historical
+marker" in NEAT's terminology. You need these the moment you have **sexual
+reproduction** (§3.11): they're how two parents' genomes are *aligned* so
+crossover combines *the same* gene from each parent instead of scrambling
+unrelated genes (the "competing conventions" problem). Designing IDs in at step 1
+is the no-stopgap move — sexual reproduction (step 5) then needs no genome
+rewrite.
+
+**No crossover within a lineage's asexual division** — clone + mutate doesn't
+need alignment. IDs are dormant until step 5; carry them anyway.
+
+**Optional far-future alternative — Banzhaf ARN.** A bit-string genome where
+genes/connections *emerge* from promoter/binding-site matching, giving unbounded
+length and free gene duplication. Option B already delivers evolvable size, so
+this is **not planned** — listed in §8 only as a path you could take if you ever
+want truly open-ended genome length. The GRN dynamics (§3.2) wouldn't change;
+only the decoder would.
+
+### 3.10 Learning resources (GRN / evolved controllers)
+
+You don't need all of these — start with the first two.
+
+- **Randall D. Beer, "On the Dynamics of Small Continuous-Time Recurrent Neural
+  Networks" (1995)** and his CTRNN tutorials — your update rule, explained by
+  the person who studies these as dynamical systems. *Start here.*
+- **Floreano & Mattiussi, *Bio-Inspired Artificial Intelligence* (MIT Press)**
+  — accessible chapters on GRNs and evolutionary methods.
+- **Wolfgang Banzhaf, *Artificial Regulatory Networks…* (2003)** — only if you
+  ever take the optional unbounded-genome path (§8); not planned.
+- **Karl Sims, "Evolving Virtual Creatures" (SIGGRAPH 1994)** — the classic
+  proof that evolved recurrent controllers produce lifelike behavior; great
+  motivation.
+- **Strogatz, *Nonlinear Dynamics and Chaos*** + **Kauffman, *The Origins of
+  Order*** — for the "attractors → memory & differentiation" intuition.
+- **Stanley & Miikkulainen, "Evolving Neural Networks through Augmenting
+  Topologies" (NEAT, 2002)** — read for the **historical-marker crossover** idea
+  you'll reuse for sexual reproduction (§3.11); you adopt its *alignment* trick,
+  not its full machinery.
+
+### 3.11 Sexual reproduction (two sexes) and crossover
+
+You want **male/female reproduction**, so the genome (§3.9) is designed for it
+from the start. The model:
+
+- **`sex` (structural genome trait, §2).** A mating type — simplest is a single
+  bit (male/female); a small enum leaves room for more types. Heritable, set at
+  birth. Gates *who may fuse with whom* (e.g. opposite types only).
+- **`mate` (GRN output, §2).** Per-tick willingness to reproduce sexually —
+  distinct from `divide` (asexual) so evolution can invest in each independently.
+- **Mate-finding needs proximity** → depends on the spatial hash (step 4). Two
+  contacting cells of compatible `sex`, both expressing `mate`, with enough
+  energy, produce an offspring.
+- **Crossover by gene ID.** Walk both parents' genomes aligned on **gene ID**
+  (§3.9). For genes present in *both* (matching IDs), pick the weight/bias/active
+  state from one parent (random, or favor the higher-energy parent). Genes in
+  only one parent ("disjoint/excess") are inherited by a fixed rule (commonly
+  from the fitter parent, or at random). Then apply the usual mutation operators.
+  Offspring expression state is **born fresh** (§3.1).
+- **Energy bookkeeping** — both parents pay, or one carries the cost; a design
+  dial, not a correctness issue.
+
+**Coexistence with asexual division.** Asexual `divide` (step 3) is the bootstrap
+that gets selection running fast; sexual `mate` (step 5) is layered on top. A
+lineage can use either or both — and *which* it favors is itself an evolvable
+strategy (sex has real costs and benefits, which is exactly what makes it
+interesting to watch emerge).
+
+**Why this isn't a NEAT clone.** NEAT's innovation numbers exist mostly to enable
+crossover; you're borrowing *only* that alignment idea and dropping the rest
+(speciation, complexification scheduling). Gene IDs here are simply the stable
+keys that make two-parent recombination meaningful.
+
+### 3.12 Positional identity genes (reserved internal slots)
+
+Biological **Hox genes** are master regulators that label *where* a cell sits
+along a body axis and strongly influence what it builds. This project adopts that
+*role* without introducing a cell-type enum: positional identity is carried by
+**reserved internal GRN genes** — same genome, same cell entity, different
+expression in different places.
+
+**Design (fits Option B and the GRN from step 1):**
+
+- **Reserved slots.** Carve out a small ordered block of internal genes —
+  e.g. `POS_ID_0 … POS_ID_{K−1}` with `K ≈ 3–4` — permanently typed as
+  positional-identity genes. Like input/output slots, they are **never
+  deactivated or repurposed** once reserved in the layout. Count them in `G_max`
+  from step 1; wire them at step 11.
+- **Regulators, not actuators.** Positional-identity genes do **not** drive
+  `motility` directly. They modulate other genes and §2 channels (`rigidity`,
+  `contract`, `adhesion_tag`, `photosynthesis`, …) through outgoing weights in
+  `W`. Evolution tunes *what* each address builds, not whether addressing exists.
+- **Positional inputs (step 11).** Each tick, clamp new GRN inputs from the cell's
+  place in its cluster: morphogen field samples (step 10), distance or coordinate
+  along a **cluster body axis**, neighbor/bond topology signals. Adding these is
+  the same additive input-column pattern as §2.
+- **Developmental lock-in.** Positional-identity genes use **high `tau`** (slow
+  leak) and strong self-recurrent weights so expression settles into stable
+  attractors — "segment identity" that persists once set, analogous to Hox
+  maintenance. Free internal genes may stay fast; identity genes are the slow
+  layer.
+- **Optional colinearity.** Slots are ordered on the genome (`POS_ID_0` = anterior
+  pole of the identity code, `POS_ID_{K−1}` = posterior). You may optionally
+  bias wiring so upstream morphogens feed lower-index genes first — a design dial,
+  not a requirement for the first pass.
+- **No `CellType::Skin`.** A "skin" cell is a cell whose positional-identity
+  attractor + channel expression happens to match barrier-like parameters (high
+  `rigidity`, low `phagocytosis`, specific `adhesion_tag`). Species and tissue
+  names remain posthoc clustering over expression (§2).
+
+**Why reserved slots, not emergent-only?** Step 10 alone can produce differentiated
+blobs via Turing patterns and attractors. Reserved positional-identity genes target
+**repeatable segmented body plans** (A–B–A–B along an axis) — the step from blob
+to worm-like organization — without hardcoding anatomy.
+
+**Growth prerequisites (step 11, not step 3 alone):** real Hox works with
+**embryonic growth** — segments appear as the body elongates. Division in step 3
+spawns a free daughter at an offset; step 11 adds **developmental division** on
+top (see step 11 exit gate). Until then, positional genes have little to organize.
+
+---
+
+## 4. Parallelism & distribution invariants
+
+We're not parallelizing yet, but every choice today should stay compatible with
+multi-threading on one machine *and* spatial sharding across machines later.
+Adhere now; the optimization becomes mechanical.
+
+1. **A tick is a pure function:** `next = step(prev, rng, params)`. No hidden
+   mutation, no module state, no singletons.
+2. **No global mutable state.** RNG, params, tick, time all live on
+   `Simulation` / `SimState`. No `static` locals retaining state.
+3. **RNG is per-cell or per-task, not global.** For per-cell randomness, use a
+   counter-based RNG keyed by `(cell_id, tick, op_id)` or a per-cell seed.
+   `Simulation::rng` is for init and serial fallback only.
+4. **Double-buffer mutable state.** Read "current," write "next," swap. No
+   system reads-then-writes the same field within a tick.
+5. **Locality via spatial hash.** All neighbor-dependent work goes through the
+   hash (step 4). No `O(N²)` anywhere.
+6. **Deterministic reductions.** Same numeric result regardless of iteration
+   order; default to stable id-order.
+7. **Compound cell IDs.** Identity is conceptually `(region_id, local_id)`.
+   Today `(0, idx)`; store packed in a `uint64_t` so regions can shard later.
+8. **Hardware-portable snapshots.** Fixed-width little-endian; no pointers, no
+   padding-sensitive layouts.
+9. **Systems own no long-lived state.** A system is conceptually a free
+   function `system(prev, next, params)` — trivially `parallel_for`-able later.
+10. **Renderer reads from sim; sim never reads from renderer.**
+
+When in doubt: *"could two threads run this without locking?"* If the answer
+needs more than two sentences, fix the design now.
+
+---
+
+## 5. Where we are (June 2026)
+
+The backend is a SoA particle simulator in C++20 (Eigen, raylib, rlImGui) with
+an in-process dev renderer and fixed-timestep loop.
+
+**Standing on solid ground — done and signed off:**
+
+- **Integration & world** — overdamped motion (velocity = force / drag; cells
+  in water carry no momentum), bounded tank with clamping walls, `dt` in
+  seconds, deterministic per seed (tested).
+- **Dev renderer** — `Camera2D` (pan/zoom/reset), cells as circles, ImGui
+  overlay (tick, FPS, cell count, total energy, sun intensity, pause, time
+  scale), `F1` to toggle. Renderer reads `SimState` only.
+- **Energy bookkeeping** — per-cell `energy`, per-tick upkeep, immediate
+  death on starvation: cells are marked dead and removed by a stable end-of-tick
+  compaction (`remove_dead_cells`) over the `for_each_field` registry.
+- **Environment clock & depth** — global `sun_intensity` over a day cycle with
+  a night floor; per-cell `current_sun_intensity` from depth attenuation;
+  renderer shows depth bands. Light is computed but does **not** yet affect
+  survival — that coupling is intentionally deferred to the metabolism step.
+
+**Honest current behavior:** populations go extinct. Nothing replenishes
+energy, and cells pass through each other (no collisions yet). Every step below
+exists to change one of those symptoms.
+
+**Deliberately skipped:** bootstrap food grid, headless/CLI mode. We go
+straight to substrate metabolism and keep the visual dev loop.
+
+---
+
+## 6. The path
+
+Each step names its **exit gate** (what must become true), a short **clear when**
+(how you'll know you're through), and a **sit with** (the judgment call that
+matters more than the code). Steps are ordered by dependency.
+
+**Steps 1–3 are the core evolutionary loop** and should be built in series:
+the GRN that moves a cell (1), the light reaction that rewards where it moved
+(2), and division that lets the winners reproduce (3). Once that loop turns,
+everything after enriches it — more inputs for the GRN, more chemistry,
+bonds, scale — all **additive**, never a rewrite.
+
+> **Working agreement:** lead, don't dictate. The gates describe the
+> destination; the implementation is yours to discover.
+>
+> **No-stopgap rule (your call):** the GRN is the control substrate from day
+> one. We never fake a behavior with a throwaway fixed bias and replace it with
+> a network later. We build the network once, with whatever senses exist, and
+> feed it more over time.
+
+---
+
+### Step 1 — Genome + GRN: the cell decides how it moves
+
+**Exit:** a per-cell genome in the **Option B layout** (§3.3 — capacity arrays
+for weights, biases, node/connection active masks, gene IDs, node roles, sized to
+`G_max`) builds the recurrent GRN of §3.2. Each cell also carries an
+**expression-state vector** (one `[0,1]` level per gene), **double-buffered**
+(read current, write next, swap — invariant #4) and **reset at birth** (§3.3).
+Each tick: clamp the input genes from what already exists (local light
+`current_sun_intensity`, depth `y`, own energy), update every active non-input
+gene with the leaky-integrated sigmoid rule (§3.4–§3.5) over its **active**
+connections, then read the **motility** output gene(s) as a thrust folded into
+the Verlet `(ax, ay)` accumulation. The input and output gene slots (motility,
+photosynthesis, divide, mate, …) are reserved and permanently typed; internal
+genes and connections may be active or not.
+
+Also at the end of this step: a **cell inspector** — click a cell to open a panel
+showing its info (energy, position, `sex`/genome summary) **and a live view of
+its GRN** that renders each gene as a node **lit at an intensity equal to its
+current expression level**, updating every tick. This is the debug tool that
+makes the rest of the project legible — you watch the network *think*.
+
+**Build guide (conceptual order — you decide the code shape):**
+
+1. **Pick `G_max`** and the slot layout — reserved input slots, reserved output
+   slots, a reserved block of **positional-identity internal slots** (§3.12 —
+   inactive until step 11), and the rest free internal (§3.6: e.g. ~3–4 inputs,
+   output slots for the §2 channels, ~3–4 `POS_ID` slots, ~6–10 free internal).
+   Fixes all array sizes.
+2. **Genome per cell** — `W` (`G_max²`) + biases + **per-gene `tau`** + node mask +
+   connection mask + gene IDs + role tags; init with a *small* active topology,
+   small weights, and `tau` in a sane range (e.g. a few × `dt`, floored at `dt`);
+   `vector<Genome>` parallel to the SoA; hook into `remove_cell`.
+3. **Expression per cell** — current + next buffers, length `G_max`; reset on
+   birth.
+4. **One tick of GRN** — clamp inputs → for each active non-input gene: weighted
+   sum over active incoming connections (§3.4) → sigmoid, optionally scaled
+   (§3.5) → leaky step toward target → write next buffer → swap. Inactive
+   nodes/connections contribute nothing.
+5. **Read motility outputs** → add to `ax`/`ay`; **remove or zero init
+   velocities** so movement is visibly GRN-driven, not leftover drift.
+6. **Debug sanity** — log one cell's input levels, one internal, motility output
+   across ticks; confirm same genome, different light → different thrust.
+7. **Cell inspector (visualization)** — picking: convert the mouse click to world
+   space (you already have `Camera2D`) and select the nearest cell within its
+   radius; track a `selected_cell` id. Panel: an ImGui window (the overlay exists)
+   showing cell info **and** the GRN — draw active genes as nodes (grouped
+   input / internal / output), each filled at brightness ∝ its **current
+   expression level** so the network visibly lights up and pulses tick to tick;
+   draw active connections (optionally tinted by weight sign). Read-only; the
+   renderer/overlay still only *reads* `SimState` (invariant #10). Selection must
+   survive `remove_cell` swap-and-pop (select by stable cell id, not array index,
+   or clear on death).
+
+**Clear when:** cells move because the **network computed thrust from real
+inputs** — not from init velocities, not from a fixed bias; the *same* genome
+produces different thrust in light vs dark because its inputs differ; expression
+state visibly **resets at birth** and is never copied between cells; nothing
+reads a hardcoded velocity anywhere. **And:** clicking a cell opens a panel with
+its info and a live GRN view whose gene nodes brighten/dim with their expression
+levels each tick — verify a gene you can reason about (e.g. the light input)
+tracks the cell's surroundings in real time.
+
+**Sit with:** which inputs to clamp first (absolute light is enough for
+depth-seeking — light is monotonic in depth — so skip gradient sampling for now).
+`G_max` and starting active topology (§3.6). **`tau` is per-gene and genome-encoded
+from the start** (§3.3) — pick its init range and mutation step, and keep it
+floored at `dt`. Add sigmoid scaling (§3.5) only if genes look saturated and inert. **Above all:
+get the §3.3 layout right now — reserved I/O slots, active masks, and stable gene
+IDs — because step 3 (mutation) and step 5 (sexual crossover) both build directly
+on it.** Even though crossover isn't live yet, **assign gene IDs from the start**;
+retrofitting them later is the rewrite you're avoiding.
+
+---
+
+### Step 2 — Light makes energy (the first thing worth controlling)
+
+**Exit:** a **light-only** photosynthesis reaction — each tick a cell gains
+energy ∝ its **`photosynthesis` output gene** × genome capacity ceiling × local
+light (`current_sun_intensity`), against upkeep. The output-gene slot already
+exists from step 1; here you wire its consumer. No grids, no gas: just the light
+you already have. Light now affects survival, so *where the GRN swims* — and
+*whether it chooses to photosynthesize* — finally has consequences.
+
+**Clear when:** a cell parked in bright water banks energy and outlives one left
+in the dark; varying the `photosynthesis` capacity scalar measurably changes
+lifespan; a cell whose GRN climbs toward light survives longer than one that
+sinks. Extinction becomes a *tunable balance* rather than a certainty — though
+without reproduction the population still trends down.
+
+**Sit with:** where upkeep sits relative to intake; whether respiration is a
+cost term yet or waits for the gas cycle. This is the deliberate **light-only
+cut** you chose — the CO₂/O₂ cycle is an *enrichment* (step 7), not a
+prerequisite for photosynthetic ability to matter.
+
+**Depends on:** step 1 (genome capacity); light is already in place.
+
+---
+
+### Step 3 — Division + mutation: evolution actually runs
+
+**Exit:** the **`divide`** output gene's level is treated as a per-tick
+probability (§3.8) — when energy permits and the per-cell RNG roll succeeds, the
+cell divides **asexually**: parent halves its energy, a daughter appears at a
+small offset. The daughter inherits the **Option B genome with mutation** — the
+full operator set from §3.9: weight/bias perturbation **and structural mutation**
+(toggle a connection, activate/deactivate an internal gene, assigning a fresh
+**gene ID** to any newly activated gene). Its **expression state is born fresh,
+not copied** (§3.1). The loop closes — the GRNs that bank the most energy leave
+the most daughters, and network topology starts evolving immediately.
+
+**Clear when:** at ~10× the population **does not wipe out**; over generations
+you *see* behavior shift (cells drifting toward the lit band) because the
+light-seeking GRNs are the ones reproducing; you can observe lineages with
+**different active topologies** (some leaner, some with more internal genes); two
+recent clones behave differently because working memory isn't inherited.
+**Phototaxis here is your first evolved behavior — out of the GRN, not a coded
+rule.**
+
+**Sit with:** mutation rates are dials between a frozen population and noise that
+drowns selection — and **structural** mutation rate is a *separate* dial from
+weight `sigma` (topology changes are big, disruptive jumps; keep them rarer).
+Does `divide` need an explicit energy gate on top of the probability? Is there a
+small **upkeep cost per active internal gene/connection** so "brain size" trades
+off against survival (§3.6)? Stability is a *system* property — intake, cost,
+threshold, initial energy, mutation rates all interact.
+
+**Depends on:** step 2. This is the first step where **selection** exists.
+Sexual reproduction (step 5) reuses this step's gene IDs for crossover.
+
+**Note:** step 3 division spawns a **free** daughter (no bond to parent). Bonded,
+axis-aware, asymmetric **developmental division** — the growth mode that makes
+positional identity meaningful — is **step 11**, after bonds (9) and morphogens
+(10).
+
+---
+
+### Step 3V — Visual pass (raylib + GLSL)
+
+*Numbered 3V so steps 4–14 keep their numbers.* Once evolution runs (step 3),
+the sim is finally worth looking at — and *seeing* lineages spread is the
+fastest feedback you'll have on whether selection works. Stays on **raylib +
+GLSL** (decided): raylib already has shaders, render textures, and instancing;
+the hard part is learning shaders, and GLSL transfers to any later backend.
+The renderer stays a pure reader of `SimState` (invariant #10).
+
+**Exit:** the dev renderer gains, in roughly this order:
+
+1. **Lineage colour** — daughters inherit the parent's colour with a small
+   random drift on division (step 3), so lineages read as colour families.
+   (Not a genome hash: one mutation would jump the colour completely.)
+2. **Colour-by toggle** — lineage / energy / photosynthesis output / motility
+   output / age. Same cells, different lens.
+3. **Water background** — one vertical gradient (replaces the 720 per-row
+   rectangles), day/night tint with sunrise and sunset colours.
+4. **Instanced cell rendering** — all cells in one batched draw call; the base
+   for per-cell shading and for large N later.
+5. **Cell look (fragment shader)** — soft radial gradient body, membrane
+   outline, nucleus dot, brightness/pulse with energy.
+6. **Motion** — fading trails; a small tail/flagellum opposite the thrust
+   direction.
+7. **Water life** — light rays / caustics from the surface, slowly drifting
+   particles for depth and parallax.
+8. **Post-processing** — scene drawn into a render texture, then bloom and
+   vignette (and optional colour grading) over the whole screen.
+
+**Clear when:** you can tell lineages apart at a glance and watch one take over
+the lit band; colour-by-energy makes starving regions visible; all of the above
+together holds 60 fps at the cell counts step 3 produces (check the in-app
+profiler / Tracy — render cost should show as its own zone).
+
+**Sit with:** what each visual *means* — prettiness that hides information is a
+regression. Keep every effect toggleable. Instancing (4) before per-cell
+shaders (5), or the draw-call count eats the frame.
+
+**Learning path (shaders from zero):** *The Book of Shaders* (free, online) for
+fragment-shader basics; Shadertoy to experiment live; raylib's
+`examples/shaders/` for how raylib loads and feeds shaders (`LoadShader`,
+`BeginShaderMode`, `SetShaderValue`, `RenderTexture2D`).
+
+**Depends on:** step 3 (division → lineages worth colouring). Items 3, 4, 7, 8
+don't strictly need step 3 and can be pulled earlier if you want a break from
+sim work.
+
+**Later visuals stay in §8:** procedural per-cell shader from channel
+expression (needs steps 7/9), blob/metaball rendering for bonded clusters
+(needs step 9), field rendering + LOD (needs step 6 / 12).
+
+---
+
+### Step 4 — Cells occupy space
+
+**Exit:** neighbor lookup is `O(N)` via a spatial hash; cells can't freely
+interpenetrate (soft repulsion); position genuinely competes for the lit band.
+Local crowding can now be exposed as a **new GRN input** — the first additive
+sense beyond the environment clock.
+
+**Clear when:** dense regions pack/stack instead of overlapping points; two
+coincident cells separate; at fast-forward you see cells jostling for surface
+light, and — if you wire crowding into the GRN — evolving to avoid shaded
+crowds. Add drag / small Brownian kicks if cells crystallize into a lattice.
+
+**Sit with:** repulsion alone vs. drag + noise for an "aqueous" feel. This is
+also where you **prove the column-append path**: adding the crowding input to
+the GRN should touch only the network's input assembly and weight shape, nothing
+downstream.
+
+**Depends on:** step 1; strengthens 2–3 and everything after.
+
+---
+
+### Step 5 — Sexual reproduction (two sexes + crossover)
+
+**Exit:** cells gain a heritable **`sex`** trait (§2 — a mating type, e.g.
+male/female) and a **`mate`** GRN output (willingness to reproduce sexually).
+When two contacting cells of compatible `sex`, both expressing `mate`, have
+enough energy, they produce one offspring whose genome is built by **crossover**
+of the two parents' genomes **aligned on gene ID** (§3.11), then mutated.
+Offspring expression state is born fresh (§3.1). Asexual `divide` (step 3) still
+exists — a lineage's mix of the two is itself under selection.
+
+**Clear when:** sexual offspring appear that carry a **recombination** of both
+parents' genes (not a clone of either); `sex`-incompatible pairs don't breed;
+over a run you can see whether lineages favor asexual, sexual, or mixed
+strategies. Gene-ID alignment means crossover combines *corresponding* genes, so
+recombined offspring are usually viable rather than scrambled.
+
+**Sit with:** how `sex` is determined (single bit vs small enum vs
+genome-threshold) and which pairings are compatible. Who pays the energy cost.
+The disjoint/excess-gene inheritance rule (from fitter parent vs random, §3.11).
+Whether `mate` and `divide` share an energy budget. This is the step the §3.3
+gene-ID layout was designed for — if step 1 skipped IDs, you'd be retrofitting
+them now.
+
+**Depends on:** step 4 (proximity/contact for mate-finding) and the gene IDs laid
+down in steps 1 & 3. Independent of the field/metabolism enrichments.
+
+---
+
+### Step 6 — A field, not just particles
+
+**Exit:** at least one scalar field lives on a spatial grid over the world,
+receiving deposits, diffusing, and decaying each tick; the sim samples the local
+value at any cell position. This is the shared substrate for the gas cycle
+(step 7) and chemical signaling (step 10).
+
+**Clear when:** the field evolves sensibly with zero cells present; with cells
+depositing, structure appears and spreads; sampling at `(x, y)` is defined and
+stable at the world edges.
+
+**Sit with:** grid resolution vs world size; the double-buffer discipline
+(invariant #4); whether the field lives on `Simulation` or `SimState`. Build it
+reusable — both later consumers (gas, signaling) ride on it.
+
+**Depends on:** nothing new; do it whenever the soup is stable enough to enrich.
+
+---
+
+### Step 7 — Atmosphere: photosynthesis becomes a cycle
+
+**Exit:** CO₂ and O₂ fields on the step-6 infrastructure; the light-only
+reaction from step 2 becomes **gas-limited** and **gas-emitting** —
+photosynthesis draws CO₂ from the cell's local grid cell and **secretes its O₂
+byproduct back into it**; respiration trades the other way (draws O₂, secretes
+CO₂). Each cell both reads its reactant from, and deposits its byproduct into,
+the same local grid cell. Both fields diffuse and decay toward baselines.
+
+**Clear when:** a dense photosynthetic patch locally depletes CO₂ and
+**self-limits**; respiration cost couples to local O₂; the carbon/oxygen loop is
+visible in the field overlay. Medium-specific (air vs water) rules stay out —
+that's Axis M.
+
+**Sit with:** baselines, diffusion/decay rates, how hard CO₂ limits
+photosynthesis. This is an *enrichment* of step 2's energy path — an added
+limiting term, not a rewrite.
+
+**Depends on:** steps 2 and 6.
+
+---
+
+### Step 8 — Heterotrophy
+
+**Exit:** cells with high `phagocytosis` (a GRN output) gain energy from
+neighbors in contact; predation is channel-driven, never a species flag. The
+step-4 hash is load-bearing here.
+
+**Clear when:** producer-like and predator-like strategies coexist in one run
+without instant collapse; contact (not distance) gates eating; tune only after
+step 3 persistence is solid.
+
+**Depends on:** steps 4, 2 (and 7 if you want gas-limited predators), 3.
+
+---
+
+### Step 9 — Multicellularity without a multicell type
+
+**Exit:** bonds form on collision between compatible cells (gated by
+`adhesion_tag` compatibility × `openness`); bond springs integrate through the
+same Verlet path as every other force; division can leave parent and daughter
+bonded via a heritable `stay_bonded` trait (probability or genome scalar); bonds
+break under stress; cell death rewrites every bond that referenced the moved cell.
+`stay_bonded` is the **foundation for developmental growth** — without it, every
+division produces a free floater and clusters cannot elongate by adding cells.
+
+**Clear when:** connected components emerge, persist, and break on their own;
+the cluster-size distribution is interesting to watch; clonal multicellularity
+is a strategy selection can find; **no `Organism` struct owns truth.**
+
+**Sit with:** rest length, stiffness-from-compatibility, and break thresholds
+are the dials between "permanent crystal" and "everything falls apart." This is
+where the single-cell ↔ multicellular spectrum actually lives. Full **segmented
+growth** (axis, asymmetric division, positional identity) lands in step 11.
+
+**Depends on:** step 4 (collisions) and step 1 (genome).
+
+---
+
+### Step 10 — Signaling and differentiation: the GRN grows senses
+
+**Exit:** the network from step 1 gains **chemical communication** — cells
+`secrete` (a GRN output) into the step-6 fields and read neighbors' chemicals as
+new GRN inputs (gated by `sensitivity`). Add a second chemical with different
+diffusion/decay so activator/inhibitor (Turing) patterning is possible. This is
+*not* introducing the GRN — it already runs; it's giving it senses and a voice.
+
+**Clear when:** two cells with **identical genomes express differently** because
+their local chemical context differs; behavior depends on sensed chemistry, not
+just light and position; you can hand-set weights to produce a deliberate
+pattern (a sanity check) before trusting evolution to find them. Differentiation
+is most striking inside bonded clusters → the first **undifferentiated** body
+plans (layered blobs, chemical stripes). **Segmented, axis-organized bodies**
+are step 11.
+
+**Depends on:** step 6 (fields); strongly benefits from step 9 (clusters).
+Wiring secretion/sensing is, again, additive GRN I/O — no consumer changes.
+
+---
+
+### Step 11 — Positional identity & developmental growth
+
+**Exit:** the reserved **positional-identity internal genes** (§3.12 —
+`POS_ID_0 …`) are wired into the GRN with positional inputs and developmental
+division rules so clonal clusters can **elongate into segmented, differentiated
+bodies** rather than amorphous blobs. Concretely:
+
+1. **Axis establishment.** Each connected cluster derives a **body axis** from
+   cell-local signals — no cluster struct owns it. Simplest bootstrap: the
+   **founder cell** (lowest `cell_id` in the component, or first to bond) breaks
+   symmetry; axis coordinate for each cell = projection onto a direction defined
+   by founder → centroid, bond-graph PCA, or a morphogen gradient (step 10).
+   Expose axis position (and optionally polarity: anterior vs posterior) as new
+   **GRN inputs**.
+2. **Bonded division (`stay_bonded`).** When `divide` succeeds inside a cluster,
+   parent and daughter form a **bond** (gated by `stay_bonded` genome trait /
+   later GRN modulation). Daughter spawns at a small offset **along the local
+   growth direction** (parent→daughter vector aligned with body axis or last
+   bond), adding a cell to the chain/blob instead of a free floater.
+3. **Asymmetric division.** Daughter inherits the same genome but lands in a
+   **different positional context**: offset placement along the axis, distinct
+   morphogen exposure (sample field at daughter spawn point; parent and daughter
+   may see different chemical levels), and optionally a small **developmental-age**
+   or **lineage-depth** scalar as a GRN input. Same genome + different inputs →
+   different positional-identity attractors (§3.7).
+4. **Positional-identity gene wiring.** Clamp morphogen + axis inputs; positional-
+   identity genes integrate with **high `tau`**; their expression modulates §2
+   channels (`rigidity`, `contract`, `adhesion_tag`, …) via `W`. Inspector shows
+   `POS_ID_*` nodes lighting up differently along the cluster.
+
+**Clear when:** a clonal cluster **grows by division** while staying connected;
+cells at different positions along the axis **express different `POS_ID` patterns**
+and channel profiles under the **same genome**; you can hand-tune one genome to
+produce a visible **segment-like repeat** (sanity check) before trusting
+evolution; without step 11 mechanics, the same genome in a blob stays a blob.
+
+**Sit with:** how many `POS_ID` slots (`K`); axis definition (founder vs PCA vs
+pure morphogen); whether `stay_bonded` is genome-only or GRN-modulated at step 11;
+how strongly asymmetric placement shifts morphogen input vs axis input. This is
+**post-abiogenesis morphogenesis** — not chemical origin-of-life, but real
+**gene-based body organization** on top of the existing GRN.
+
+**Depends on:** steps 9 (`stay_bonded`, bonds), 10 (morphogens for patterning
+and asymmetric daughter context), and step 1 (reserved `POS_ID` slots + GRN).
+Step 3 division must remain for bootstrap; step 11 **extends** it inside clusters.
+
+---
+
+### Step 12 — Scale and names
+
+**Exit:** a derived cluster view over the bond graph (connected components +
+per-cluster aggregates); rigid-body and sleeping-island fast paths; cluster
+persistent IDs for notable bodies above a size threshold; a notable-organisms
+history written to disk. The sim stays cell-authoritative throughout.
+
+**Clear when:** cell count climbs an order of magnitude above today without
+unusable frame times; you can point at "that big purple thing" and have it mean
+one cluster across many ticks; the history directory accumulates snapshots
+(this is the seed of future curation).
+
+**Sit with:** the rigid fast path and sleeping islands are where the cell
+budget goes from thousands to 10⁵–10⁶ on one CPU thread. Honor invariant #3
+(per-cell RNG) here so parallelism stays mechanical later.
+
+**Depends on:** step 9; benefits from step 11 (segmented clusters worth naming).
+
+---
+
+### Step 13 — World column (Axis M)
+
+**Exit:** the tank becomes a side-view water column — surface at the top, floor
+bounce at the bottom, a sharp air/water line, gravity + buoyancy, medium-
+specific gas rules, aerial vs aquatic respiration, and desiccation modeled as
+accelerated energy drain (no instant death on crossing the surface).
+
+**Clear when:** organisms straddle the surface and survive or fail based on
+channels and local medium — never an unlock tier; underwater-first stays the
+default primordial mode; the renderer shows a sky band above the surface.
+
+**Sit with:** horizontal "more world than the viewport" — camera pan, selectable
+small/medium/large tank sizes, maybe a background, eventually toroidal wrap — is
+a world-shape decision to make *when you arrive here*, not before. Keep the
+reflecting box until then.
+
+**Depends on:** multicellular ecology (steps 8–9), morphology (step 11), and
+metabolism (steps 2 & 7). Deliberately deferred until then.
+
+---
+
+### Step 14 — Products beyond the dev sim (post-MVP)
+
+**Exit:** curation tooling (browse the step-12 history, freeze organisms into a
+species library on disk), an optional web viewer (websocket broadcast + canvas
+client), and a public-mode runtime that seeds curated species alongside fresh
+soup.
+
+**Clear when:** you can freeze an interesting run artifact and replay or
+broadcast it without forking the engine.
+
+**Architectural prerequisites already designed in:** persistent cluster IDs
+(step 12), portable snapshots (invariant #8), compound cell IDs (invariant #7).
+
+---
+
+## 7. Dependency map
+
+```
+[done: integration, renderer, energy/upkeep/death, day/night + depth]
+        │
+        ▼
+   ┌──────────────────── CORE EVOLUTIONARY LOOP (build in series) ───────────────────┐
+   │  1  genome + GRN → movement   ──►   2  light-only photosynthesis   ──►   3  asexual division + mutation  │
+   │  (Option B: capped, evolvable     (where you swim matters)        (winners reproduce → PERSISTENCE,      │
+   │   topology + gene IDs)                                              topology starts evolving)            │
+   └─────────────────────────────────────────────────────────────────────────────────┘
+        │                                   (then enrich — all additive)
+        ├─ 3V visual pass: lineage colour, shaders, instancing, post-fx (raylib + GLSL)
+        ├─ 4  spatial occupancy (+ crowding sense for the GRN)
+        │        └─ 5  sexual reproduction (two sexes + gene-ID crossover)   [needs 4; uses IDs from 1 & 3]
+        ├─ 6  diffusing field infrastructure
+        │        └─ 7  CO₂/O₂ grids → photosynthesis becomes a gas-limited cycle
+        │        └─ 10 signaling: GRN gains secretion + chemical senses → differentiation
+        ├─ 8  phagocytosis (needs 4)
+        └─ 9  adhesion / bonds + stay_bonded (needs 4)
+                 └─ 10 morphogens (needs 6; benefits from 9)
+                      └─ 11 positional identity + developmental growth
+                           (POS_ID slots, axis, bonded/asymmetric division)
+                           └─ 12  clusters & performance
+                                    │
+                                    ▼
+                          13  world column (Axis M)
+                                    │
+                                    ▼
+                          14  products (post-MVP)
+```
+
+---
+
+## 8. Parallel track — dev renderer upgrades
+
+The renderer stays a pure consumer of `SimState` (invariant #10), and upgrades
+land progressively as the sim becomes worth photographing. The first batch
+(lineage colour, gradient water, instancing, cell shader, trails, light rays,
+particles, bloom/vignette) is **step 3V**. What remains here needs later steps:
+
+- **Procedural per-cell shader** — paint each cell from its channel expression
+  (chlorophyll-green for photosynthesis, spiky red for phagocytosis, hard edges
+  for rigidity). Unlocks once cells carry channel expression (steps 1, 7, 9).
+- **Field rendering + LOD** — merged organic blobs at low zoom, sprites zoomed
+  in, automatic crossfade.
+- **Blob / metaball rendering** for bonded clusters (needs step 9).
+- **Multi-renderer coexistence** — dev raylib + future web + optional PNG dump
+  all attach to one `Simulation`.
+
+**Optional observability aside:** a one-key CSV snapshot (one row per cell) and
+a throwaway Python scatter plotter become genuinely useful once energy-balance
+and persistence tuning (steps 2–3, 7) gets fiddly. Not a gate — add it the first
+time the overlay isn't enough.
+
+---
+
+## Parallel track — performance & OpenMP (learning from scratch)
+
+The per-cell sense+GRN update is the natural parallel target: within one tick,
+each cell's update is **independent** *if* expression state is double-buffered
+(read this tick's buffer, write next tick's — already required by step 1 and
+invariant #4). Pick this up when that loop is the bottleneck, or sooner if you
+want to learn it on a small, safe loop. **Prerequisite:** double-buffered
+expression state.
+
+- **O-1. Learn the model first.** Fork-join, parallel regions, work-sharing
+  (`#pragma omp parallel for`), data-sharing clauses (`shared` / `private` /
+  `firstprivate`), `reduction`, and **data races**. *Done when* you can explain
+  why two threads writing the same variable without synchronization is undefined
+  behavior.
+- **O-2. Build with OpenMP on.** Wire it into CMake (`find_package(OpenMP)`,
+  link `OpenMP::OpenMP_CXX`; MSVC uses `/openmp`). *Done when* a trivial
+  parallel-for prints from multiple threads.
+- **O-3. Lock in a serial oracle.** Snapshot N-tick output for a fixed seed
+  *before* parallelizing. This is your correctness reference for everything
+  below.
+- **O-4. Parallelize the read-only per-cell GRN update.** The innermost loop:
+  each cell senses and steps its GRN, reading the current expression buffer and
+  writing the next — pure per-cell, **no shared writes**, the safe first target.
+  *Done when* results match the serial oracle and you measure a speedup.
+- **O-5. Keep shared writes out of the parallel region.** Identify the writes
+  that touch shared structures — spatial-grid insertion, division **and sexual
+  reproduction** (both append to the SoA), pheromone/signal deposits — and handle
+  them *outside* the parallel loop: a serial pass after the parallel sense/step,
+  per-thread accumulation + merge, or atomics where genuinely needed. *Done when*
+  a race check is clean and determinism still holds. (Option B's fixed-capacity
+  genome arrays keep the per-cell GRN update rectangular, which is what makes the
+  parallel region clean in the first place.)
+- **O-6. Mind false sharing & scheduling.** Measure before tuning; try
+  `schedule(static)` vs `dynamic`; avoid threads hammering adjacent cache lines.
+
+**Determinism caveat:** parallel floating-point reductions can reorder additions
+and break bit-exact determinism (invariant #6). Either keep reductions in stable
+id-order (serial reduction) or relax the determinism check to a tolerance —
+decide deliberately.
+
+**Resources:** Tim Mattson, *Introduction to OpenMP* video series (free,
+canonical beginner course) — *start here*; Mattson/He/Koniges, *The OpenMP
+Common Core* (MIT Press); the *Hands-On Introduction to OpenMP* exercise set;
+Microsoft Learn's OpenMP docs (you're on MSVC, `/openmp`); the spec at
+openmp.org.
+
+---
+
+## Optional far-future track — Banzhaf ARN encoding (NOT planned)
+
+Option B (§3.3/§3.9) already gives **evolvable, dynamic network size** from day
+one, so this is not on the path. It's recorded only as the door you'd open if you
+ever want **truly unbounded** genome length and free **gene duplication** beyond
+`G_max`: a binary/bit-string genome where genes/connections emerge from
+promoter/binding-site matching. The GRN dynamics (§3.2) would be untouched — only
+the decoder changes.
+
+- *Only consider if:* lineages are persistently pinned against `G_max` with
+  useful behavior still improving, **and** raising `G_max` isn't enough.
+- *Cost:* a real decoder to debug, and the clean fixed-function I/O contract gets
+  fuzzier (output channels become reserved binding patterns, not fixed slots).
+
+---
+
+## 9. Deliberately not doing yet
+
+- No `Organism` / `Body` struct *as a source of truth*. The derived cluster
+  table (step 12) is encouraged; it never owns identity or genome.
+- No species as a *simulation primitive*. Species-as-curation-artifact (a
+  frozen genome on disk) is step 14. The live sim only ever sees cells and
+  genomes.
+- No predator/prey distinction. A cell whose metabolism digests other cells
+  *is* a predator.
+- No huge networks. Network size is **capped at `G_max`** (start ~12–16 genes)
+  and evolves *within* that cap (§3.6). We search a tiny weight/topology space
+  with mutation + crossover; we don't train models, and we don't allow unbounded
+  growth (that's the optional Banzhaf path, not planned).
+- No GPU. Eigen on CPU until single-thread N stops being interesting — step 12
+  is what defers that day.
+
+---
+
+## 10. Post-MVP (acknowledged, not built)
+
+Real, but out of scope for the steps above. Listed so today's choices don't
+preclude them:
+
+- **Curation & species library** — browse step-12 history, freeze organisms
+  (founder genomes + full snapshots), tag and save to a library directory.
+- **Public-mode runtime** — same binary, different mode; load library, seed
+  curated species, keep a primordial spawn rate. Early public worlds stay
+  underwater-only.
+- **Network / platform layer** — server-thread driver, binary websocket fan-out
+  to many viewers, per-client viewport + LOD, ephemeral chat, snapshot/restore.
+- **Native packaging** — standalone build with the dev renderer embedded, no
+  network code (keeps the Steam path open).
+- **Parallelism (single machine)** — multi-thread per-cell systems once
+  invariant #3 (per-cell RNG) is in place; sleeping islands parallelize
+  trivially.
+- **Distribution (multi-machine)** — shard the world into regions with halo
+  exchange; compound cell IDs (#7) and portable snapshots (#8) are the
+  prerequisites, already designed in.

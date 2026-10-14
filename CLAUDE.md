@@ -1,0 +1,15 @@
+# life_sim — notes for Claude
+
+- Follow [docs/WORKFLOW.md](docs/WORKFLOW.md): every step is co-defined with the
+  user (addition + gate tests, written to `docs/gates/NN-*.md`) before code; a
+  gate passes only when the whole suite is green locally and in CI.
+- Go one step at a time. Present design choices as numbered options with
+  tradeoffs and a recommendation. Explain fully but concisely.
+- The user writes most code themselves; implement only when asked.
+- `backend/src/sim` must never include raylib/ImGui (invariant #10 in ROADMAP §4).
+- Any new per-cell field in `SimState` must also go in `for_each_field`
+  (`sim_state.h`); `FieldRegistry.EveryPerCellVectorIsRegistered` enforces it.
+- A pre-push hook (`.githooks/pre-push`, enabled via `core.hooksPath`) blocks
+  pushes on a red suite. Never use `--no-verify`.
+- Build/test from `backend/`: `cmake --build --preset default` then
+  `ctest --preset default`.
