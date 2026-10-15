@@ -1,6 +1,6 @@
 # Gate 06 — Division + mutation: evolution runs (roadmap step 3)
 
-Status: built — tests green, awaiting manual checks
+Status: passed (2026-10-15) — CI run 38802499666 green, manual checks confirmed
 Roadmap: step 3
 
 ## Addition
@@ -63,11 +63,16 @@ makes space a limiting resource.
 | `Evolution.PopulationPersists` | whole sim: births happen, population survives a few simulated minutes |
 
 ## Manual checks
-- [ ] At fast-forward the population does not wipe out; it hovers below/at the cap.
-- [ ] Over generations cells drift toward the lit band (first evolved behaviour).
-- [ ] Inspector: lineages with different active topologies (lean vs. more internal genes).
-- [ ] Two recent siblings behave differently (expression not inherited).
+- [x] At fast-forward the population does not wipe out; it hovers below/at the cap.
+- [x] Over generations cells drift toward the lit band (first evolved behaviour).
+- [x] Inspector: lineages with different active topologies (lean vs. more internal genes).
+- [x] Two recent siblings behave differently (expression not inherited).
 
 ## Notes
 - Daughters inherit `cell_id`-independent data only; nothing about expression.
 - Sexual reproduction (step 5) will reuse the gene IDs laid down here.
+- First run: population grows and trends toward the surface — phototaxis evolved,
+  not coded. Internal gene counts barely move yet (new genes start unwired, so they
+  only cost until a later mutation connects them).
+- Inspector follow-ups landed alongside: shift+click adds (max 2), tool row
+  (Select / Inspect), E back-out ladder, internal-gene count in the info line.

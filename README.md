@@ -69,8 +69,9 @@ Done:
 - [Gate 03 — movement cost](docs/gates/03-motility-cost.md): thrust costs energy; app opens maximized (passed)
 - [Gate 04 — light makes energy](docs/gates/04-photosynthesis.md): roadmap step 2, photosynthesis with heritable capacity (passed)
 - [Gate 05 — scale](docs/gates/05-scale.md): hybrid genome (hot compact GRN), release preset, perf report to 128k cells (passed)
+- [Gate 06 — division + mutation](docs/gates/06-division-mutation.md): roadmap step 3 — evolution runs; phototaxis emerges (passed)
 
-Next: step 3 (division + mutation).
+Next: step 3V (visual pass: lineage colour, shaders, instancing), then step 4 (cells occupy space).
 
 ## Editor / IntelliSense
 
