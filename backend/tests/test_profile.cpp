@@ -70,6 +70,11 @@ TEST(TickProfile, PerThousandCellsNormalisation) {
 
 // --------- WIRED INTO THE TICK --------- //
 
+// The clock ticks in ~100 ns steps, so sub-parts can measure exactly equal to their
+// parent and the double sum rounds a hair above it. 1 ns of slack absorbs rounding;
+// a part counted twice would still be off by a whole part's time.
+const double sum_tolerance_ms = 1e-6;
+
 TEST(TickProfile, RecordsEverySystemEachTick) {
     Simulation sim(50, 1);
     sim.tick_once();
@@ -88,7 +93,7 @@ TEST(TickProfile, SystemTimesSumToAtMostTickTotal) {
             if (profile_system_parent(s) == -1) sum += sim.profile.last_ms[s];
         }
         ASSERT_GT(sim.profile.last_tick_ms, 0.0);
-        ASSERT_LE(sum, sim.profile.last_tick_ms);
+        ASSERT_LE(sum, sim.profile.last_tick_ms + sum_tolerance_ms);
     }
 }
 
@@ -102,7 +107,7 @@ TEST(TickProfile, SubPartsSumToAtMostParent) {
             if (parent != -1) child_sum[parent] += sim.profile.last_ms[s];
         }
         for (int s = 0; s < SYS_COUNT; ++s) {
-            ASSERT_LE(child_sum[s], sim.profile.last_ms[s]) << profile_system_name(s);
+            ASSERT_LE(child_sum[s], sim.profile.last_ms[s] + sum_tolerance_ms) << profile_system_name(s);
         }
     }
 }

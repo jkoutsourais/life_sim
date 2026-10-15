@@ -42,6 +42,14 @@ if (LIFE_SIM_TRACY)
     target_compile_definitions(life_sim_core PUBLIC LIFE_SIM_TRACY)
 endif()
 
+# --- headless benchmark (per-commit perf report; see docs/gates/01b-perf-report.md) ---
+add_library(life_sim_bench_lib STATIC bench/bench.cpp)
+target_include_directories(life_sim_bench_lib PUBLIC bench)
+target_link_libraries(life_sim_bench_lib PUBLIC life_sim_core)
+
+add_executable(life_sim_bench bench/bench_main.cpp)
+target_link_libraries(life_sim_bench PRIVATE life_sim_bench_lib)
+
 # --- the dev app ---
 if (LIFE_SIM_BUILD_APP)
     # raylib (brings its own platform/system libs)
