@@ -1,6 +1,6 @@
 # Gate 07b — Fast cell drawing + cell shader (step 3V, part 2)
 
-Status: built — tests green, awaiting manual checks
+Status: manual checks passed — closes when CI is green after push
 Roadmap: step 3V items 4–5
 
 ## Addition
@@ -34,10 +34,12 @@ Roadmap: step 3V items 4–5
 | `Assets.ShaderFilesExist` | the build can find `cell.fs` (path resolved like the app does) |
 
 ## Manual checks
-- [ ] Cells look like cells (body, membrane, nucleus), on every lens.
-- [ ] Profiler: render time at 50k–100k cells drops substantially vs. plain circles
+- [x] Cells look like cells (body, membrane, nucleus), on every lens.
+- [x] Profiler: render time at 50k–100k cells drops substantially vs. plain circles
       (toggle to compare).
-- [ ] Zoomed far out, cells still read as dots (no shimmer / vanishing).
+- [x] Zoomed far out, cells still read as dots (no shimmer / vanishing).
 
 ## Notes
 - Shader source lives in `assets/shaders/`, copied next to the exe at build time.
+- Manual: 100k cells ~40 fps with the shader (was ~10 fps sim+render before Gate
+  05/07b); 1M launched but pushed the machine hard (~7.5 GB RAM) — stay ≤ ~250k.
