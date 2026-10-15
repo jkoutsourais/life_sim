@@ -26,6 +26,79 @@ jobs:
       - name: Test
         run: ctest --test-dir backend/build-ci -C Release --output-on-failure
 
+  # Per-commit performance report (docs/gates/01b-perf-report.md). Main only, after tests.
+  # Table -> this run's summary page; charts + JSON -> artifacts; history -> perf-data branch.
+  perf:
+    name: perf report
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # push to the perf-data branch
+    concurrency:
+      group: perf-data         # one writer at a time
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install matplotlib
+        run: pip install matplotlib
+
+      - name: Build bench (Release, no Tracy)
+        run: |
+          cmake -S backend -B backend/build-perf -DCMAKE_BUILD_TYPE=Release \
+                -DLIFE_SIM_BUILD_APP=OFF -DLIFE_SIM_BUILD_TESTS=OFF -DLIFE_SIM_TRACY=OFF
+          cmake --build backend/build-perf --target life_sim_bench --parallel
+
+      - name: Run bench
+        run: backend/build-perf/life_sim_bench --commit "${GITHUB_SHA::7}" --out results.json
+
+      - name: Check out perf-data branch
+        run: |
+          if git ls-remote --exit-code --heads origin perf-data > /dev/null; then
+            git fetch --depth=1 origin perf-data
+            git worktree add -B perf-data perf-data FETCH_HEAD
+          else
+            git worktree add --orphan -b perf-data perf-data   # first run
+          fi
+
+      - name: Report
+        run: |
+          mkdir -p perf-data/runs perf-data/charts
+          python tools/perf_report.py --current results.json --previous perf-data/latest.json \
+                 --history perf-data/history.json --summary summary.md --charts perf-data/charts
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          echo "History + charts: https://github.com/${{ github.repository }}/tree/perf-data" >> "$GITHUB_STEP_SUMMARY"
+
+          cp results.json perf-data/latest.json
+          cp results.json "perf-data/runs/${GITHUB_SHA::7}.json"
+          { cat summary.md
+            echo
+            echo '![history](charts/history.png)'
+            echo
+            echo '![scaling](charts/scaling.png)'
+          } > perf-data/README.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: perf-${{ github.sha }}
+          path: |
+            results.json
+            perf-data/charts/*.png
+
+      - name: Push perf-data
+        working-directory: perf-data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "perf: ${GITHUB_SHA::7}"
+          git push origin perf-data
+
   # Make sure the raylib/ImGui dev app still compiles (with Tracy on, the default).
   app:
     name: app builds (windows)
