@@ -29,6 +29,11 @@ Where the cell swims, and whether it bothers photosynthesizing, now decide survi
    `photo_upkeep = 0.01/s`, `photo_capacity ~ U(0.5, 1)` at init ← recommended;
    tune by watching.
 
+**Retuned after first manual check** (typical random surface cells were losing
+energy — thrashing cost more than light paid): `photo_rate` 0.05 → **0.10**, and
+`motility_cost_rate` (Gate 03) 2.5e-4 → **1.25e-4**. Day-averaged: random surface
+cell ≈ +0.005/s (≈ +0.018/s at noon); full photosynthesizer on the floor ≈ −0.005/s.
+
 ## Gate tests (agreed)
 | Test | Proves |
 |------|--------|

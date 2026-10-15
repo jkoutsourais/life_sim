@@ -26,6 +26,8 @@ as a small fast one for the same effort. `motility_cost_rate` joins `ForceParams
 3. **Default rate** — full thrust (|F| = 300) costs ~10× idle upkeep:
    `motility_cost_rate = 2.5e-4` ← recommended; tune with step 2.
 
+Later retuned to `1.25e-4` (full thrust ~5× upkeep) in Gate 04 — see there.
+
 ## Gate tests (agreed)
 | Test | Proves |
 |------|--------|

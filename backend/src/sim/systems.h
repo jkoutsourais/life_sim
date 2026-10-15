@@ -7,11 +7,11 @@
 struct ForceParams {
     float thrust_scale = 300.f;
     float drag_coefficient = 0.5f;   // Stokes-like: drag = drag_coefficient * radius
-    float motility_cost_rate = 2.5e-4f;   // energy per unit of commanded thrust per second (full thrust ~10x upkeep)
+    float motility_cost_rate = 1.25e-4f;   // energy per unit of commanded thrust per second (full thrust ~5x upkeep)
 };
 
 struct MetabolismParams {
-    float photo_rate = 0.05f;     // energy/s at output 1, capacity 1, full light (~6x idle upkeep)
+    float photo_rate = 0.10f;     // energy/s at output 1, capacity 1, full light (~12x idle upkeep)
     float photo_upkeep = 0.01f;   // energy/s for keeping photosynthesis switched on, per unit output
     float energy_max = 1.f;       // stores are full here
 };

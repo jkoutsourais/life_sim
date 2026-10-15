@@ -86,8 +86,8 @@ TEST(Photosynthesis, BrightOutlivesDark) {
     add_test_cell(sim.state, 600.f, sim.world_height - r, photosynthesizer(1.f), 0.5f, r);
     const uint64_t surface_id = sim.state.cell_id[0];
 
-    for (int t = 0; t < 6000 && sim.state.x.size() == 2; ++t) sim.tick_once();
-    ASSERT_EQ(sim.state.x.size(), 1u) << "the floor cell should have starved within 100 s";
+    for (int t = 0; t < 12000 && sim.state.x.size() == 2; ++t) sim.tick_once();
+    ASSERT_EQ(sim.state.x.size(), 1u) << "the floor cell should have starved within 200 s";
     EXPECT_EQ(sim.state.cell_id[0], surface_id);
 }
 
@@ -99,7 +99,7 @@ TEST(Photosynthesis, CapacityChangesLifespan) {
     add_test_cell(sim.state, 900.f, y, photosynthesizer(0.2f), 0.5f, r);
     const uint64_t strong_id = sim.state.cell_id[0];
 
-    for (int t = 0; t < 6000 && sim.state.x.size() == 2; ++t) sim.tick_once();
+    for (int t = 0; t < 12000 && sim.state.x.size() == 2; ++t) sim.tick_once();
     ASSERT_EQ(sim.state.x.size(), 1u);
     EXPECT_EQ(sim.state.cell_id[0], strong_id) << "low capacity should starve first";
 }
