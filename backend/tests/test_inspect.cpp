@@ -1,4 +1,7 @@
 #include <gtest/gtest.h>
+#include <algorithm>
+#include <cmath>
+#include <vector>
 
 #include "inspect.h"
 #include "simulation.h"
@@ -97,4 +100,122 @@ TEST(BirthTick, SetAtBirth) {
     const size_t i = add_cell(sim.state, sim.tick);
     EXPECT_EQ(sim.state.birth_tick[i], 5u);
     EXPECT_EQ(age_ticks(sim.state, i, sim.tick + 3), 3u);
+}
+
+// --------- GENE NAMES + LAYOUT --------- //
+
+TEST(GeneNames, EveryUsedSlotHasAName) {
+    EXPECT_EQ(gene_name(LIGHT), "light");
+    EXPECT_EQ(gene_name(DEPTH), "depth");
+    EXPECT_EQ(gene_name(MOTILITY_X_NEG), "motility_x-");
+    EXPECT_EQ(gene_name(DIVIDE), "divide");
+    EXPECT_EQ(gene_name(POS_ID_START), "pos_id_0");
+    EXPECT_EQ(gene_name(INTERNAL_START + 2), "internal_2");
+    for (int g = 0; g < max_genome_size; ++g) {
+        EXPECT_FALSE(gene_name(g).empty()) << "slot " << g;
+    }
+}
+
+TEST(GraphLayout, ColumnsOrderedByBlock) {
+    EXPECT_LT(gene_column(LIGHT), gene_column(POS_ID_START));
+    EXPECT_EQ(gene_column(POS_ID_START), gene_column(INTERNAL_START)) << "POS_ID and internal share the middle column";
+    EXPECT_LT(gene_column(INTERNAL_START), gene_column(MOTILITY_X));
+
+    // rows are unique within a column and start at 0
+    for (int col = 0; col < 3; ++col) {
+        std::vector<int> rows;
+        for (int g = 0; g < max_genome_size; ++g) {
+            if (gene_column(g) == col) rows.push_back(gene_row(g));
+        }
+        std::sort(rows.begin(), rows.end());
+        for (size_t k = 0; k < rows.size(); ++k) EXPECT_EQ(rows[k], static_cast<int>(k)) << "column " << col;
+    }
+}
+
+// --------- HISTORY --------- //
+
+TEST(GeneHistory, KeepsLastNSamples) {
+    GeneHistory h;
+    h.track(7);
+    std::array<float, max_genome_size> e{};
+    for (int t = 0; t < GeneHistory::capacity + 5; ++t) {
+        e[LIGHT] = static_cast<float>(t);
+        h.push(e);
+    }
+    EXPECT_EQ(h.count, GeneHistory::capacity);
+    EXPECT_FLOAT_EQ(h.sample(0)[LIGHT], 5.f) << "oldest kept sample";
+    EXPECT_FLOAT_EQ(h.sample(h.count - 1)[LIGHT], static_cast<float>(GeneHistory::capacity + 4)) << "newest";
+}
+
+TEST(GeneHistory, ResetsOnNewSelection) {
+    GeneHistory h;
+    h.track(1);
+    h.push({});
+    h.push({});
+    h.track(1);
+    EXPECT_EQ(h.count, 2) << "same cell: keep history";
+    h.track(2);
+    EXPECT_EQ(h.count, 0) << "new cell: no history bleeding across";
+}
+
+// --------- "WHY IS THIS GENE HIGH?" --------- //
+
+namespace {
+
+// Two inputs + an internal gene feeding MOTILITY_X, with tau = dt so one tick lands on target.
+Genome breakdown_genome(float dt) {
+    Genome g = make_blank_genome(dt);
+    connect(g, MOTILITY_X, LIGHT, 2.f);
+    connect(g, MOTILITY_X, ENERGY, -3.f);
+    connect(g, MOTILITY_X, INTERNAL_START, 0.5f);
+    connect(g, INTERNAL_START, LIGHT, 1.f);
+    g.bias[MOTILITY_X] = 0.25f;
+    rebuild_derived(g);
+    return g;
+}
+
+}
+
+TEST(Contributions, SumPlusBiasMatchesGrnTotal) {
+    const float dt = 1.f / 60.f;
+    SimState s;
+    add_test_cell(s, 0.f, 360.f, breakdown_genome(dt), 0.4f);
+    s.current_sun_intensity[0] = 0.8f;
+    update_grn(s, 720.f, dt);   // settle inputs + internal into expr
+
+    const GeneBreakdown b = explain_gene(s.genome[0], s.expr[0], MOTILITY_X);
+    float sum = b.bias;
+    for (const Contribution& c : b.terms) sum += c.term;
+    EXPECT_FLOAT_EQ(b.total, sum);
+
+    // next tick, same world -> same inputs; tau = dt means the level jumps to b.target
+    update_grn(s, 720.f, dt);
+    EXPECT_NEAR(s.expr[0][MOTILITY_X], b.target, 1e-6f) << "breakdown disagrees with update_grn";
+}
+
+TEST(Contributions, SortedByMagnitude) {
+    SimState s;
+    add_test_cell(s, 0.f, 360.f, breakdown_genome(1.f / 60.f), 0.9f);
+    s.current_sun_intensity[0] = 0.5f;
+    update_grn(s, 720.f, 1.f / 60.f);
+
+    const GeneBreakdown b = explain_gene(s.genome[0], s.expr[0], MOTILITY_X);
+    ASSERT_EQ(b.terms.size(), 3u);
+    for (size_t k = 1; k < b.terms.size(); ++k) {
+        EXPECT_GE(std::abs(b.terms[k - 1].term), std::abs(b.terms[k].term));
+    }
+    EXPECT_EQ(b.terms[0].source, ENERGY) << "-3 * 0.9 is the biggest push";
+}
+
+TEST(Contributions, ExcludeInactiveConnections) {
+    Genome g = breakdown_genome(1.f / 60.f);
+    g.conn_active.reset(conn_index(MOTILITY_X, ENERGY));
+    rebuild_derived(g);
+
+    std::array<float, max_genome_size> e{};
+    e[LIGHT] = 1.f;
+    e[ENERGY] = 1.f;
+    const GeneBreakdown b = explain_gene(g, e, MOTILITY_X);
+    for (const Contribution& c : b.terms) EXPECT_NE(c.source, ENERGY);
+    EXPECT_EQ(b.terms.size(), 2u);
 }

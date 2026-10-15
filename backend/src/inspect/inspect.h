@@ -1,6 +1,9 @@
 #pragma once
+#include <array>
 #include <cstdint>
 #include <optional>
+#include <string>
+#include <vector>
 
 #include "sim_state.h"
 
@@ -38,3 +41,63 @@ struct Selection {
 
     void update(const SimState& state, uint64_t tick);
 };
+
+// --------- GENE NAMES + GRAPH LAYOUT --------- //
+
+std::string gene_name(int slot);
+
+// Network view columns: 0 = inputs, 1 = POS_ID + internal, 2 = outputs.
+int gene_column(int slot);
+// Position within its column, from 0, in slot order.
+int gene_row(int slot);
+
+// --------- EXPRESSION HISTORY (sparklines) --------- //
+// Last `capacity` expression vectors of one cell, one per tick. Lives in the app,
+// never in the sim.
+struct GeneHistory {
+    static constexpr int capacity = 300;
+
+    std::optional<uint64_t> cell_id;
+    std::array<std::array<float, max_genome_size>, capacity> frames{};
+    int next = 0;
+    int count = 0;
+
+    // Follow a cell; switching to a different cell drops the old history.
+    void track(uint64_t id) {
+        if (cell_id == id) return;
+        cell_id = id;
+        next = 0;
+        count = 0;
+    }
+
+    void push(const std::array<float, max_genome_size>& expr) {
+        frames[next] = expr;
+        next = (next + 1) % capacity;
+        if (count < capacity) ++count;
+    }
+
+    // k = 0 is the oldest kept sample, count - 1 the newest.
+    const std::array<float, max_genome_size>& sample(int k) const {
+        return frames[(next - count + k + capacity) % capacity];
+    }
+};
+
+// --------- "WHY IS THIS GENE HIGH?" --------- //
+
+struct Contribution {
+    int source;      // regulating gene j
+    float weight;    // W(gene, j)
+    float level;     // expr[j]
+    float term;      // weight * level
+};
+
+// The pieces of one gene's update, from the cell's current expression: what the
+// GRN will push it toward next tick. Input genes are clamped, so they have no terms.
+struct GeneBreakdown {
+    std::vector<Contribution> terms;   // active incoming connections, biggest |term| first
+    float bias = 0.f;
+    float total = 0.f;                 // bias + sum of terms
+    float target = 0.f;                // sigmoid(total * inv_sqrt_fan_in) — where the level is heading
+};
+
+GeneBreakdown explain_gene(const Genome& genome, const std::array<float, max_genome_size>& expr, int gene);

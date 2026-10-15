@@ -1,3 +1,6 @@
+#include <algorithm>
+#include <cmath>
+
 #include "inspect.h"
 
 
@@ -34,4 +37,66 @@ void Selection::update(const SimState& state, uint64_t tick) {
     if (!id) return;
     index = find_cell(state, *id);
     if (!index && !died_at_tick) died_at_tick = tick;
+}
+
+
+// --------- GENE NAMES + GRAPH LAYOUT --------- //
+
+std::string gene_name(int slot) {
+    switch (slot) {
+        case LIGHT:          return "light";
+        case ENERGY:         return "energy";
+        case DEPTH:          return "depth";
+        case MOTILITY_X:     return "motility_x+";
+        case MOTILITY_X_NEG: return "motility_x-";
+        case MOTILITY_Y:     return "motility_y+";
+        case MOTILITY_Y_NEG: return "motility_y-";
+        case PHOTOSYNTHESIS: return "photosynthesis";
+        case DIVIDE:         return "divide";
+        case MATE:           return "mate";
+        case RESPIRATION:    return "respiration";
+        case PHAGOCYTOSIS:   return "phagocytosis";
+        default: break;
+    }
+    if (slot < OUTPUT_START)   return "reserved_in_" + std::to_string(slot);
+    if (slot < POS_ID_START)   return "reserved_out_" + std::to_string(slot);
+    if (slot < INTERNAL_START) return "pos_id_" + std::to_string(slot - POS_ID_START);
+    return "internal_" + std::to_string(slot - INTERNAL_START);
+}
+
+int gene_column(int slot) {
+    if (slot < OUTPUT_START) return 0;
+    if (slot < POS_ID_START) return 2;
+    return 1;
+}
+
+int gene_row(int slot) {
+    switch (gene_column(slot)) {
+        case 0:  return slot - INPUT_START;
+        case 2:  return slot - OUTPUT_START;
+        default: return slot - POS_ID_START;
+    }
+}
+
+
+// --------- "WHY IS THIS GENE HIGH?" --------- //
+
+GeneBreakdown explain_gene(const Genome& genome, const std::array<float, max_genome_size>& expr, int gene) {
+    GeneBreakdown b;
+    if (gene < OUTPUT_START || !genome.node_active[gene]) return b;
+
+    for (int j = 0; j < max_genome_size; ++j) {
+        if (!genome.conn_active[conn_index(gene, j)] || !genome.node_active[j]) continue;
+        const float w = genome.W(gene, j);
+        b.terms.push_back({ j, w, expr[j], w * expr[j] });
+    }
+    std::stable_sort(b.terms.begin(), b.terms.end(), [](const Contribution& a, const Contribution& c) {
+        return std::abs(a.term) > std::abs(c.term);
+    });
+
+    b.bias = genome.bias[gene];
+    b.total = b.bias;
+    for (const Contribution& c : b.terms) b.total += c.term;
+    b.target = 1.f / (1.f + std::exp(-b.total * genome.inv_sqrt_fan_in[gene]));
+    return b;
 }
