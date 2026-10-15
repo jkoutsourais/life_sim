@@ -78,14 +78,44 @@ TEST(TickProfile, RecordsEverySystemEachTick) {
     EXPECT_EQ(sim.profile.cell_count, sim.state.x.size());
 }
 
+// Only top-level systems add up to the tick — sub-parts are already inside their parent.
 TEST(TickProfile, SystemTimesSumToAtMostTickTotal) {
     Simulation sim(200, 1);
     for (int t = 0; t < 20; ++t) {
         sim.tick_once();
         double sum = 0.0;
-        for (double ms : sim.profile.last_ms) sum += ms;
+        for (int s = 0; s < SYS_COUNT; ++s) {
+            if (profile_system_parent(s) == -1) sum += sim.profile.last_ms[s];
+        }
         ASSERT_GT(sim.profile.last_tick_ms, 0.0);
         ASSERT_LE(sum, sim.profile.last_tick_ms);
+    }
+}
+
+TEST(TickProfile, SubPartsSumToAtMostParent) {
+    Simulation sim(200, 1);
+    for (int t = 0; t < 20; ++t) {
+        sim.tick_once();
+        std::array<double, SYS_COUNT> child_sum{};
+        for (int s = 0; s < SYS_COUNT; ++s) {
+            const int parent = profile_system_parent(s);
+            if (parent != -1) child_sum[parent] += sim.profile.last_ms[s];
+        }
+        for (int s = 0; s < SYS_COUNT; ++s) {
+            ASSERT_LE(child_sum[s], sim.profile.last_ms[s]) << profile_system_name(s);
+        }
+    }
+}
+
+TEST(TickProfile, SubPartsComeRightAfterTheirParent) {
+    // the panel draws a parent's sub-parts as the rows directly below it
+    for (int s = 0; s < SYS_COUNT; ++s) {
+        const int parent = profile_system_parent(s);
+        if (parent == -1) continue;
+        EXPECT_LT(parent, s);
+        for (int between = parent + 1; between < s; ++between) {
+            EXPECT_EQ(profile_system_parent(between), parent) << profile_system_name(s) << " is separated from its parent";
+        }
     }
 }
 

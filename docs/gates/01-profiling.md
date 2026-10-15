@@ -15,6 +15,11 @@ Track what each part of the sim costs as it grows, and how the parts add up.
 - **µs per 1k cells** per system — normalises by N so you can see whether a
   system's cost grows faster than the population (the "how it scales" view).
 - A stacked history graph of the last few seconds.
+- Docked as a **task bar** along the bottom, collapsed on launch; the title bar
+  shows a one-line summary (tick ms, ticks/frame, cells, top system).
+- **Sub-parts:** `update_grn` runs as 4 passes (`sense`, `weighted_sum`,
+  `activate`, `swap`), each timed; nested zones in Tracy, an expandable row in
+  the panel. Sub-part time is inside the parent's, never added on top.
 
 **Tracy** (external profiler, timeline view)
 - Zones around every system and around render/UI, `FrameMark` once per frame.
@@ -41,7 +46,9 @@ adding one line.
 | Test | Proves |
 |------|--------|
 | `TickProfile.RecordsEverySystemEachTick` | no system missing from the profile |
-| `TickProfile.SystemTimesSumToAtMostTickTotal` | aggregation is consistent |
+| `TickProfile.SystemTimesSumToAtMostTickTotal` | top-level systems add up to ≤ the tick |
+| `TickProfile.SubPartsSumToAtMostParent` | sub-parts add up to ≤ their parent |
+| `TickProfile.SubPartsComeRightAfterTheirParent` | enum order the panel's tree relies on |
 | `TickProfile.RollingAverageConverges` | averaging window math |
 | `TickProfile.PerThousandCellsNormalisation` | µs/1k-cells computed correctly (incl. N = 0) |
 | `Profiling.DoesNotChangeSimResults` | same seed with profiling on/off → identical state |

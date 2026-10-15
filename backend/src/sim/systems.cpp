@@ -153,51 +153,70 @@ void apply_energy_upkeep(SimState& state, float upkeep_rate) {
     }
 }
 
-void update_grn(SimState& state, float world_height, float dt) {
+// Four passes over all cells, so each part can be timed on its own (profiler sub-parts).
+// Every pass reads expr (current) and writes expr_next until the final swap (invariant #4).
+void update_grn(SimState& state, float world_height, float dt, TickProfile* prof) {
     const size_t n = state.x.size();
     if (n == 0) return;
 
     using Vec = Eigen::Matrix<float, max_genome_size, 1>;
 
-    for (size_t i = 0; i < n; ++i) {
-        // Current input sense state, normalized to ~0..1
-        state.expr[i][LIGHT] = state.current_sun_intensity[i];
-        state.expr[i][ENERGY] = std::clamp(state.energy[i], 0.f, 1.f);
-        state.expr[i][DEPTH] = state.y[i] / world_height;
-
-        // Calculate biased, weighted sum over active connections only
-        const Genome& g = state.genome[i];
-        Eigen::Map<const Vec> expr_vec(state.expr[i].data());
-        Eigen::Map<const Vec> bias_vec(g.bias.data());
-        Vec total = g.W_active * expr_vec + bias_vec;
-
-        // starting with non input genes, squash weighted sum to [0,1], add leakage
-        for (int g_idx = OUTPUT_START; g_idx < max_genome_size; ++g_idx) {
-            if (!g.node_active[g_idx]) {
-                state.expr_next[i][g_idx] = 0.f;
-                continue;
-            }
-
-            //sigmoid
-            float target = 1.0f / (1.0f + std::exp(-total[g_idx] * g.inv_sqrt_fan_in[g_idx]));
-
-            // leak
-            float leak = dt / g.tau[g_idx];
-
-            // next calc
-            state.expr_next[i][g_idx] = state.expr[i][g_idx] + leak * (target - state.expr[i][g_idx]);
+    // (1) sense: clamp input genes from the world, normalized to ~0..1
+    {
+        PROFILE_SYSTEM(prof, SYS_GRN_SENSE, "update_grn:sense");
+        for (size_t i = 0; i < n; ++i) {
+            state.expr[i][LIGHT] = state.current_sun_intensity[i];
+            state.expr[i][ENERGY] = std::clamp(state.energy[i], 0.f, 1.f);
+            state.expr[i][DEPTH] = state.y[i] / world_height;
         }
-
-        // copy clamped inputs straight across so they survive the swap
-        for (int g_idx = INPUT_START; g_idx < INPUT_START + INPUT_COUNT; ++g_idx) {
-            state.expr_next[i][g_idx] = state.expr[i][g_idx];
-        }
-
-        // swap
-        state.expr[i] = state.expr_next[i];
-
     }
 
+    // (2) weighted sum over active connections + bias. expr_next holds the raw totals
+    //     until (3) turns them into levels.
+    {
+        PROFILE_SYSTEM(prof, SYS_GRN_SUM, "update_grn:weighted_sum");
+        for (size_t i = 0; i < n; ++i) {
+            const Genome& g = state.genome[i];
+            Eigen::Map<const Vec> expr_vec(state.expr[i].data());
+            Eigen::Map<const Vec> bias_vec(g.bias.data());
+            Eigen::Map<Vec>(state.expr_next[i].data()) = g.W_active * expr_vec + bias_vec;
+        }
+    }
+
+    // (3) activate: non-input genes squash the total to [0,1] and leak toward it
+    {
+        PROFILE_SYSTEM(prof, SYS_GRN_ACTIVATE, "update_grn:activate");
+        for (size_t i = 0; i < n; ++i) {
+            const Genome& g = state.genome[i];
+            for (int g_idx = OUTPUT_START; g_idx < max_genome_size; ++g_idx) {
+                if (!g.node_active[g_idx]) {
+                    state.expr_next[i][g_idx] = 0.f;
+                    continue;
+                }
+
+                //sigmoid
+                const float total = state.expr_next[i][g_idx];
+                float target = 1.0f / (1.0f + std::exp(-total * g.inv_sqrt_fan_in[g_idx]));
+
+                // leak
+                float leak = dt / g.tau[g_idx];
+
+                // next calc
+                state.expr_next[i][g_idx] = state.expr[i][g_idx] + leak * (target - state.expr[i][g_idx]);
+            }
+        }
+    }
+
+    // (4) swap: copy clamped inputs across so they survive, then next -> current
+    {
+        PROFILE_SYSTEM(prof, SYS_GRN_SWAP, "update_grn:swap");
+        for (size_t i = 0; i < n; ++i) {
+            for (int g_idx = INPUT_START; g_idx < INPUT_START + INPUT_COUNT; ++g_idx) {
+                state.expr_next[i][g_idx] = state.expr[i][g_idx];
+            }
+            state.expr[i] = state.expr_next[i];
+        }
+    }
 }
 
 void accumulate_forces(SimState& state, const ForceParams& forces) {

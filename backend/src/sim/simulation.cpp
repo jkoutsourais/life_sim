@@ -39,7 +39,7 @@ void Simulation::tick_once()
     { PROFILE_SYSTEM(prof, SYS_LIGHT, "update_cell_light");
       update_cell_light(state, sun_intensity, world_height, min_depth_light); }
     { PROFILE_SYSTEM(prof, SYS_GRN, "update_grn");
-      update_grn(state, world_height, dt); }
+      update_grn(state, world_height, dt, prof); }
     { PROFILE_SYSTEM(prof, SYS_UPKEEP, "apply_energy_upkeep");
       apply_energy_upkeep(state, upkeep_rate); }
     { PROFILE_SYSTEM(prof, SYS_PHYSICS, "update_physics");

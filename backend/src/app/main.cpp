@@ -3,6 +3,7 @@
 
 #include "simulation.h"
 #include "renderer.h"
+#include "profiler_panel.h"
 #include "rlImGui.h"
 #include "imgui.h"
 
@@ -18,6 +19,7 @@ int main() {
     bool fast_forward = false;
     const double fast_forward_budget = 0.012;   // seconds of sim work per frame (~leaves time to draw at 60 fps)
     int ticks_this_frame = 0;
+    FrameHistory frame_history;
 
     renderer.reset_camera(sim.world_width, sim.world_height);
     float sim_accumulator = 0;
@@ -31,9 +33,11 @@ int main() {
         }
 
         // --------- ADVANCE SIM --------- //
+        FrameTimes frame_times;
         const uint64_t tick_before = sim.tick;
         {
             LIFE_SIM_ZONE("sim");
+            const ProfileClock::time_point start = ProfileClock::now();
             if (fast_forward && !sim.paused) {
                 const double start = GetTime();
                 while (GetTime() - start < fast_forward_budget) {
@@ -42,6 +46,7 @@ int main() {
             } else {
                 sim.step(sim_accumulator);
             }
+            frame_times.sim_ms = ms_since(start);
         }
         ticks_this_frame = static_cast<int>(sim.tick - tick_before);
 
@@ -50,10 +55,13 @@ int main() {
         BeginDrawing();
         {
             LIFE_SIM_ZONE("render");
+            const ProfileClock::time_point start = ProfileClock::now();
             renderer.render(sim.state, sim.world_width, sim.world_height, sim.min_depth_light, sim.sun_intensity);
+            frame_times.render_ms = ms_since(start);   // CPU side of drawing; GPU/vsync wait isn't counted
         }
         if (show_overlay) {
             LIFE_SIM_ZONE("ui");
+            const ProfileClock::time_point start = ProfileClock::now();
             rlImGuiBegin();
             ImGui::Begin("life_sim");
             ImGui::Text("tick: %llu", sim.tick);
@@ -68,8 +76,11 @@ int main() {
             ImGui::SliderFloat("time scale", &sim.time_scale, 0.f, 100.f);
             ImGui::EndDisabled();
             ImGui::End();
+            draw_profiler_panel(sim.profile, frame_history, ticks_this_frame);
             rlImGuiEnd();
+            frame_times.ui_ms = ms_since(start);
         }
+        frame_history.push(frame_times);
         EndDrawing();
         LIFE_SIM_FRAME_MARK();
 

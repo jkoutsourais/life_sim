@@ -17,11 +17,16 @@
 #endif
 
 // --------- PROFILED SYSTEMS --------- //
-// One entry per system timed in Simulation::tick_once. Adding a system = add it here
-// and to profile_system_name.
+// One entry per timed system. Sub-parts follow their parent and name it in
+// profile_system_parent; their time is *inside* the parent's, never added on top.
+// Adding a system = add it here, to profile_system_name, and (if a sub-part) the parent.
 enum ProfileSystem : int {
     SYS_LIGHT,
     SYS_GRN,
+        SYS_GRN_SENSE,
+        SYS_GRN_SUM,
+        SYS_GRN_ACTIVATE,
+        SYS_GRN_SWAP,
     SYS_UPKEEP,
     SYS_PHYSICS,
     SYS_BOUNDS,
@@ -31,13 +36,28 @@ enum ProfileSystem : int {
 
 inline const char* profile_system_name(int system) {
     switch (system) {
-        case SYS_LIGHT:       return "update_cell_light";
-        case SYS_GRN:         return "update_grn";
-        case SYS_UPKEEP:      return "apply_energy_upkeep";
-        case SYS_PHYSICS:     return "update_physics";
-        case SYS_BOUNDS:      return "resolve_world_bounds";
-        case SYS_REMOVE_DEAD: return "remove_dead_cells";
-        default:              return "";
+        case SYS_LIGHT:        return "update_cell_light";
+        case SYS_GRN:          return "update_grn";
+        case SYS_GRN_SENSE:    return "update_grn:sense";
+        case SYS_GRN_SUM:      return "update_grn:weighted_sum";
+        case SYS_GRN_ACTIVATE: return "update_grn:activate";
+        case SYS_GRN_SWAP:     return "update_grn:swap";
+        case SYS_UPKEEP:       return "apply_energy_upkeep";
+        case SYS_PHYSICS:      return "update_physics";
+        case SYS_BOUNDS:       return "resolve_world_bounds";
+        case SYS_REMOVE_DEAD:  return "remove_dead_cells";
+        default:               return "";
+    }
+}
+
+// -1 = top-level system.
+inline int profile_system_parent(int system) {
+    switch (system) {
+        case SYS_GRN_SENSE:
+        case SYS_GRN_SUM:
+        case SYS_GRN_ACTIVATE:
+        case SYS_GRN_SWAP:     return SYS_GRN;
+        default:               return -1;
     }
 }
 

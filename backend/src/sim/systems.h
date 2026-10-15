@@ -1,6 +1,7 @@
 #pragma once
 #include <random>
 
+#include "profile.h"
 #include "sim_state.h"
 
 struct ForceParams {
@@ -19,4 +20,4 @@ void remove_dead_cells(SimState& state);
 void apply_energy_upkeep(SimState& state, float upkeep_rate);
 float depth_light_at_y(float y, float world_height, float min_depth_light);
 void update_cell_light(SimState& state, float sun_intensity, float world_height, float min_depth_light);
-void update_grn(SimState& state, float world_height, float dt);
+void update_grn(SimState& state, float world_height, float dt, TickProfile* prof = nullptr);   // prof: optional sub-part timings
