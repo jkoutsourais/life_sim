@@ -9,3 +9,7 @@ build-*/
 
 # Dear ImGui runtime layout file
 imgui.ini
+
+# Python bytecode
+__pycache__/
+*.pyc
