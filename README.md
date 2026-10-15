@@ -1,22 +1,22 @@
-### life_sim perf — `a1c1730`
+### life_sim perf — `a027815`
 
-tick @ 16000 cells: **10.29 ms** · growth **N^1.31** · vs previous +12%
+tick @ 128000 cells: **39.55 ms** · growth **N^1.17** · vs previous -71% (at 16000 cells)
 
-| system | 1000 cells | 4000 cells | 16000 cells | µs / 1k cells | growth | Δ vs prev |
-|---|---:|---:|---:|---:|---:|---:|
-| update_cell_light | 0.3 | 1.1 | 4.5 | 0.3 | 0.98 | +5% |
-| update_grn | 261 | 2115 | 10064 | 629.0 | 1.32 | +11% |
-| ↳ sense | 0.9 | 5.6 | 43.3 | 2.7 | 1.40 | +26% |
-| ↳ weighted_sum | 171 | 1672 | 7267 | 454.2 | 1.35 | +6% |
-| ↳ activate | 73.4 | 381 | 2496 | 156.0 | 1.27 | +26% |
-| ↳ swap | 14.4 | 62.9 | 239 | 14.9 | 1.01 | +9% |
-| apply_photosynthesis | 1.5 | 14.9 | 70.1 | 4.4 | 1.39 | — |
-| update_physics | 4.0 | 17.4 | 80.5 | 5.0 | 1.08 | +20% |
-| apply_energy_upkeep | 0.8 | 2.9 | 11.7 | 0.7 | 0.98 | +10% |
-| resolve_world_bounds | 1.6 | 7.7 | 45.4 | 2.8 | 1.21 | +13% |
-| remove_dead_cells | 0.4 | 1.8 | 6.3 | 0.4 | 0.99 | -34% |
+| system | 1000 cells | 4000 cells | 16000 cells | 64000 cells | 128000 cells | µs / 1k cells | growth | Δ vs prev |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| update_cell_light | 0.3 | 1.1 | 4.3 | 18.5 | 36.0 | 0.3 | 0.99 | -4% |
+| update_grn | 141 | 571 | 2783 | 18159 | 37067 | 289.6 | 1.17 | -72% |
+| ↳ sense | 0.9 | 5.7 | 36.2 | 212 | 426 | 3.3 | 1.28 | -17% |
+| ↳ weighted_sum | 53.4 | 214 | 1195 | 5652 | 11496 | 89.8 | 1.12 | -84% |
+| ↳ activate | 71.0 | 285 | 1299 | 11303 | 23082 | 180.3 | 1.22 | -48% |
+| ↳ swap | 15.1 | 58.3 | 245 | 968 | 2040 | 15.9 | 1.01 | +3% |
+| apply_photosynthesis | 1.6 | 11.0 | 51.9 | 344 | 1016 | 7.9 | 1.31 | -26% |
+| update_physics | 4.0 | 15.7 | 67.9 | 440 | 899 | 7.0 | 1.13 | -16% |
+| apply_energy_upkeep | 0.8 | 3.1 | 12.4 | 53.7 | 104 | 0.8 | 1.00 | +6% |
+| resolve_world_bounds | 1.7 | 7.4 | 37.8 | 186 | 388 | 3.0 | 1.13 | -17% |
+| remove_dead_cells | 0.4 | 1.6 | 9.9 | 25.2 | 49.3 | 0.4 | 0.98 | +56% |
 
-Median µs per tick. growth ≈1 linear, ≈2 quadratic. Δ is at the largest size; CI timings jitter ±10–20%.
+Median µs per tick. growth ≈1 linear, ≈2 quadratic. Δ is at the largest size both runs measured; CI timings jitter ±10–20%.
 
 ![history](charts/history.png)
 

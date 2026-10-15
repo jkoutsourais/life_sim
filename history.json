@@ -150,5 +150,37 @@
    "resolve_world_bounds": 45.385,
    "remove_dead_cells": 6.3215
   }
+ },
+ {
+  "commit": "a027815",
+  "largest_cells": 128000,
+  "tick_us_largest": 39548,
+  "tick_exponent": 1.16888,
+  "exponents": {
+   "update_cell_light": 0.993366,
+   "update_grn": 1.16979,
+   "update_grn:sense": 1.27975,
+   "update_grn:weighted_sum": 1.12461,
+   "update_grn:activate": 1.22025,
+   "update_grn:swap": 1.01013,
+   "apply_photosynthesis": 1.30974,
+   "update_physics": 1.13183,
+   "apply_energy_upkeep": 1.00389,
+   "resolve_world_bounds": 1.13083,
+   "remove_dead_cells": 0.980693
+  },
+  "largest_us": {
+   "update_cell_light": 36.023,
+   "update_grn": 37066.9,
+   "update_grn:sense": 426.413,
+   "update_grn:weighted_sum": 11495.8,
+   "update_grn:activate": 23082.2,
+   "update_grn:swap": 2040.19,
+   "apply_photosynthesis": 1016.07,
+   "update_physics": 898.782,
+   "apply_energy_upkeep": 104.372,
+   "resolve_world_bounds": 388.366,
+   "remove_dead_cells": 49.3475
+  }
  }
 ]
