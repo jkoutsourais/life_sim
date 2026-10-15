@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <random>
 
 #include "profile.h"
@@ -33,6 +34,8 @@ class Simulation{
 
         explicit Simulation(int cell_count, uint32_t seed);
 
-        void step(float& sim_accumulator);   // real-time: advances by dt * time_scale
+        // real-time: advances by dt * time_scale. after_tick (optional) runs after every tick —
+        // observers like the inspector use it; it must only read state.
+        void step(float& sim_accumulator, const std::function<void()>& after_tick = {});
         void tick_once();                    // exactly one tick, ignores paused/time_scale
 };

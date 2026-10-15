@@ -11,13 +11,14 @@ Simulation::Simulation(int cell_count, uint32_t seed) : seed(seed), rng(seed)
     init_cells(state, rng, cell_count, world_height, world_width, cell_radius_max, dt, genome_params);
 }
 
-void Simulation::step(float& sim_accumulator)
+void Simulation::step(float& sim_accumulator, const std::function<void()>& after_tick)
 {
     if (paused) return;
 
     sim_accumulator += dt * time_scale;
     while (sim_accumulator >= dt) {
         tick_once();
+        if (after_tick) after_tick();
         sim_accumulator -= dt;
     }
 }

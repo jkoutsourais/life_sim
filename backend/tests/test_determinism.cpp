@@ -44,6 +44,16 @@ TEST(Determinism, StepMatchesTickOnce) {
     EXPECT_EQ(a.state.x, b.state.x);
 }
 
+TEST(Determinism, StepCallsAfterTickOncePerTick) {
+    Simulation sim(10, 5);
+    sim.time_scale = 3.f;
+    float acc = 0.f;
+    int calls = 0;
+    for (int frame = 0; frame < 10; ++frame) sim.step(acc, [&] { ++calls; });
+    EXPECT_EQ(static_cast<uint64_t>(calls), sim.tick);
+    EXPECT_GE(calls, 29) << "3 ticks per frame, minus float rounding at most";
+}
+
 // Deaths reorder cells (swap-and-pop), but the same history must reorder them the same way.
 TEST(Determinism, SameSeedSameStateWithDeaths) {
     Simulation a(100, 11);

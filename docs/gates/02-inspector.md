@@ -1,6 +1,6 @@
 # Gate 02 — Cell inspector
 
-Status: agreed — building
+Status: built — tests green, awaiting manual checks
 Roadmap: step 1, "cell inspector" (+ docs/STEP1_BUILD_PLAN.md Phase F)
 
 ## Addition

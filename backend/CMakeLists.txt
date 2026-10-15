@@ -93,7 +93,8 @@ if (LIFE_SIM_BUILD_APP)
     add_executable(life_sim
         src/app/main.cpp
         src/app/renderer.cpp
-        src/app/profiler_panel.cpp)
+        src/app/profiler_panel.cpp
+        src/app/inspector_panel.cpp)
     target_link_libraries(life_sim PRIVATE life_sim_core life_sim_inspect raylib imgui_rl)
 endif()
 

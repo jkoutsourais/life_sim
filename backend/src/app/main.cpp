@@ -4,6 +4,7 @@
 #include "simulation.h"
 #include "renderer.h"
 #include "profiler_panel.h"
+#include "inspector_panel.h"
 #include "rlImGui.h"
 #include "imgui.h"
 
@@ -20,6 +21,8 @@ int main() {
     const double fast_forward_budget = 0.012;   // seconds of sim work per frame (~leaves time to draw at 60 fps)
     int ticks_this_frame = 0;
     FrameHistory frame_history;
+    InspectorState inspector;
+    const auto after_tick = [&] { inspector_after_tick(inspector, sim.state, sim.tick); };
 
     renderer.reset_camera(sim.world_width, sim.world_height);
     float sim_accumulator = 0;
@@ -42,9 +45,10 @@ int main() {
                 const double start = GetTime();
                 while (GetTime() - start < fast_forward_budget) {
                     sim.tick_once();
+                    after_tick();
                 }
             } else {
-                sim.step(sim_accumulator);
+                sim.step(sim_accumulator, after_tick);
             }
             frame_times.sim_ms = ms_since(start);
         }
@@ -52,11 +56,26 @@ int main() {
 
         renderer.update_camera(sim.world_width, sim.world_height);
 
+        // --------- INSPECTOR INPUT --------- //
+        // click = inspect, shift+click = compare, click empty water = clear
+        if (!ImGui::GetIO().WantCaptureMouse && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            const Vector2 world = GetScreenToWorld2D(GetMousePosition(), renderer.camera());
+            const bool compare = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+            inspector_click(inspector, sim.state, sim.tick, world.x, world.y, compare);
+        }
+        if (inspector.follow && inspector.pins[0].index) {
+            const size_t i = *inspector.pins[0].index;
+            renderer.center_on(sim.state.x[i], sim.state.y[i]);
+        }
+
         BeginDrawing();
         {
             LIFE_SIM_ZONE("render");
             const ProfileClock::time_point start = ProfileClock::now();
             renderer.render(sim.state, sim.world_width, sim.world_height, sim.min_depth_light, sim.sun_intensity);
+            BeginMode2D(renderer.camera());
+            draw_inspector_world(inspector, sim.state);
+            EndMode2D();
             frame_times.render_ms = ms_since(start);   // CPU side of drawing; GPU/vsync wait isn't counted
         }
         if (show_overlay) {
@@ -75,7 +94,9 @@ int main() {
             ImGui::BeginDisabled(fast_forward);
             ImGui::SliderFloat("time scale", &sim.time_scale, 0.f, 100.f);
             ImGui::EndDisabled();
+            ImGui::TextDisabled("click: inspect   shift+click: compare");
             ImGui::End();
+            draw_inspector_panels(inspector, sim);
             draw_profiler_panel(sim.profile, frame_history, ticks_this_frame);
             rlImGuiEnd();
             frame_times.ui_ms = ms_since(start);
