@@ -28,10 +28,13 @@ and **Ninja**. The `default` preset bakes in the MSVC environment.
 
 ```bat
 cd backend
-cmake --preset default
+cmake --preset default            :: Debug: tests + debugging
 cmake --build --preset default
 ctest --preset default
-build\life_sim.exe
+
+cmake --preset release            :: Release: run the app at scale
+cmake --build --preset release
+build-release\life_sim.exe --cells 50000
 ```
 
 CI (GitHub Actions) builds and runs the tests on Linux and Windows for every

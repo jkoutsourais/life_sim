@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include <cstring>
 #include <numeric>
 #include "raylib.h"
 
@@ -8,8 +10,13 @@
 #include "rlImGui.h"
 #include "imgui.h"
 
-int main() {
-    Simulation sim(1000, 42);
+// life_sim [--cells N]   (default 1000; use the release preset for large N)
+int main(int argc, char** argv) {
+    int cells = 1000;
+    for (int a = 1; a + 1 < argc; ++a) {
+        if (std::strcmp(argv[a], "--cells") == 0) cells = std::atoi(argv[a + 1]);
+    }
+    Simulation sim(cells, 42);
 
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "life_sim");

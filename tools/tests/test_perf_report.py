@@ -48,6 +48,20 @@ class TableTests(unittest.TestCase):
         self.assertIn("—", row_for(md, "update_grn"))
 
 
+class ScaleChangeTests(unittest.TestCase):
+    def test_change_uses_largest_common_size(self):
+        current = load("current.json")
+        bigger = json.loads(json.dumps(current))
+        bigger["sizes"] = current["sizes"] + [64000]
+        bigger["tick"]["median_us"] = current["tick"]["median_us"] + [40000]
+        for s in bigger["systems"]:
+            s["median_us"] = s["median_us"] + [s["median_us"][-1] * 4]
+        md = perf_report.build_summary(bigger, load("previous.json"))
+        # previous run stopped at 16000: compare there (7680 -> 8000 = +4%), not at 64000
+        self.assertIn("+4%", row_for(md, "update_grn"))
+        self.assertIn("(at 16000 cells)", md)
+
+
 class HistoryTests(unittest.TestCase):
     def test_history_append(self):
         history = perf_report.append_history([], load("previous.json"))

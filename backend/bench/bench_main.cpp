@@ -7,11 +7,11 @@
 
 #include "bench.h"
 
-// life_sim_bench [--sizes 1000,4000,16000] [--warmup 60] [--ticks 300] [--seed 42]
+// life_sim_bench [--sizes 1000,4000,16000,64000,128000] [--warmup 60] [--ticks 300] [--seed 42]
 //                [--commit <sha>] [--out results.json]
 // Build in Release — Debug timings are meaningless (and slow).
 int main(int argc, char** argv) {
-    std::vector<int> sizes = {1000, 4000, 16000};
+    std::vector<int> sizes = {1000, 4000, 16000, 64000, 128000};
     int warmup = 60;
     int ticks = 300;
     uint32_t seed = 42;

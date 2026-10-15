@@ -33,6 +33,6 @@ inline size_t add_test_cell(SimState& state, float x, float y, const Genome& g, 
     state.y[i] = y;
     state.energy[i] = energy;
     state.radius[i] = radius;
-    state.genome[i] = g;
+    set_genome(state, i, g);
     return i;
 }

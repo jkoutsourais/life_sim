@@ -28,6 +28,18 @@ def by_name(results):
     return {s["name"]: s for s in results["systems"]} if results else {}
 
 
+def compare_index(current, previous):
+    """Indices (into current, previous) of the largest population size both runs measured,
+    so the change column is like-for-like even when the bench sizes change."""
+    if not previous:
+        return None
+    common = set(current["sizes"]) & set(previous["sizes"])
+    if not common:
+        return None
+    n = max(common)
+    return current["sizes"].index(n), previous["sizes"].index(n)
+
+
 def pct_change(cur, prev):
     if prev is None or prev <= 0:
         return "—"
@@ -40,15 +52,18 @@ def build_summary(current, previous):
     sizes = current["sizes"]
     largest = sizes[-1]
     prev_systems = by_name(previous)
+    idx = compare_index(current, previous)
 
     tick_us = current["tick"]["median_us"][-1]
-    prev_tick = previous["tick"]["median_us"][-1] if previous else None
+    prev_tick = previous["tick"]["median_us"][idx[1]] if idx else None
+    cur_tick_cmp = current["tick"]["median_us"][idx[0]] if idx else tick_us
     lines = [
         f"### life_sim perf — `{current['commit']}`",
         "",
         f"tick @ {largest} cells: **{tick_us / 1000:.2f} ms** · "
         f"growth **N^{current['tick']['exponent']:.2f}** · "
-        f"vs previous {pct_change(tick_us, prev_tick)}",
+        f"vs previous {pct_change(cur_tick_cmp, prev_tick)}"
+        + (f" (at {current['sizes'][idx[0]]} cells)" if idx and current['sizes'][idx[0]] != largest else ""),
         "",
         "| system | " + " | ".join(f"{n} cells" for n in sizes) + " | µs / 1k cells | growth | Δ vs prev |",
         "|---|" + "---:|" * len(sizes) + "---:|---:|---:|",
@@ -64,11 +79,11 @@ def build_summary(current, previous):
             flagged = True
         cells = " | ".join(fmt_us(v) for v in us)
         per_1k = us[-1] / (largest / 1000)
-        delta = pct_change(us[-1], prev["median_us"][-1] if prev else None)
+        delta = pct_change(us[idx[0]], prev["median_us"][idx[1]]) if (prev and idx) else "—"
         lines.append(f"| {short_label(system)} | {cells} | {per_1k:.1f} | {growth} | {delta} |")
 
     lines.append("")
-    legend = "Median µs per tick. growth ≈1 linear, ≈2 quadratic. Δ is at the largest size; CI timings jitter ±10–20%."
+    legend = "Median µs per tick. growth ≈1 linear, ≈2 quadratic. Δ is at the largest size both runs measured; CI timings jitter ±10–20%."
     if flagged:
         legend += f" ⚠ = growth rose by more than {EXPONENT_JUMP} — a real complexity change."
     lines.append(legend)

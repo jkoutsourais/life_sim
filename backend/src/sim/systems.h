@@ -18,6 +18,7 @@ struct MetabolismParams {
 
 void init_cells(SimState& state, std::mt19937& generator, int num_cells, float world_height, float world_width, float radius_max, float dt, const GenomeParams& genome_params);
 size_t add_cell(SimState& state, uint64_t tick);
+void set_genome(SimState& state, size_t index, const Genome& genome);   // keeps genome + compiled grn in sync
 void print_cells(SimState& state);
 void accumulate_forces(SimState& state, const ForceParams& forces, float dt);
 void update_physics(SimState& state, float dt, const ForceParams& forces);

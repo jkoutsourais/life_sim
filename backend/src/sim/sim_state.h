@@ -9,7 +9,8 @@ struct SimState {
     std::vector<float> x, y, vx, vy, radius, energy, view_distance, current_sun_intensity;
     std::vector<int> alive;
     std::vector<uint8_t> r, g, b;
-    std::vector<Genome> genome;
+    std::vector<Genome> genome;      // cold: heritable, dense
+    std::vector<CompactGrn> grn;     // hot: compiled from genome by set_genome
     std::vector<std::array<float, max_genome_size>> expr, expr_next;
     std::vector<uint64_t> cell_id;
     std::vector<uint64_t> birth_tick;
@@ -26,7 +27,7 @@ void for_each_field(State& s, F&& f) {
     f(s.view_distance); f(s.current_sun_intensity);
     f(s.alive);
     f(s.r); f(s.g); f(s.b);
-    f(s.genome);
+    f(s.genome); f(s.grn);
     f(s.expr); f(s.expr_next);
     f(s.cell_id); f(s.birth_tick);
 }

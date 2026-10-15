@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <cmath>
 #include <random>
+#include <vector>
 
 #include "simulation.h"
 #include "test_helpers.h"
@@ -126,4 +127,61 @@ TEST(Grn, RandomGenomesStayBoundedAndFinite) {
             ASSERT_LE(v, 1.f);
         }
     }
+}
+
+// --------- COMPACT FORM vs DENSE MATHS --------- //
+
+namespace {
+
+// One GRN tick done the slow, obvious way from the dense genome — the reference the
+// compact per-tick path must match.
+std::array<float, max_genome_size> dense_reference_step(const Genome& g, std::array<float, max_genome_size> expr, float step_dt) {
+    std::array<float, max_genome_size> next = expr;
+    for (int i = OUTPUT_START; i < max_genome_size; ++i) {
+        if (!g.node_active[i]) { next[i] = 0.f; continue; }
+        float total = g.bias[i];
+        for (int j = 0; j < max_genome_size; ++j) {
+            if (g.conn_active[conn_index(i, j)] && g.node_active[j]) total += g.W(i, j) * expr[j];
+        }
+        const float target = 1.f / (1.f + std::exp(-total * g.inv_sqrt_fan_in[i]));
+        next[i] = expr[i] + (step_dt / g.tau[i]) * (target - expr[i]);
+    }
+    return next;
+}
+
+void expect_matches_reference(SimState& s, float step_dt) {
+    std::vector<std::array<float, max_genome_size>> expected;
+    update_grn(s, world_h, step_dt);   // settle inputs so the reference sees the same senses
+    for (size_t i = 0; i < s.x.size(); ++i) expected.push_back(dense_reference_step(s.genome[i], s.expr[i], step_dt));
+    update_grn(s, world_h, step_dt);
+    for (size_t i = 0; i < s.x.size(); ++i) {
+        for (int g = 0; g < max_genome_size; ++g) {
+            ASSERT_NEAR(s.expr[i][g], expected[i][g], 1e-5f) << "cell " << i << " gene " << g;
+        }
+    }
+}
+
+}
+
+TEST(CompileGrn, SparseMatchesDenseReference) {
+    Simulation sim(200, 21);
+    for (int t = 0; t < 30; ++t) sim.tick_once();   // non-trivial expression state
+    expect_matches_reference(sim.state, dt);
+}
+
+TEST(CompileGrn, OverflowFallsBackToDense) {
+    std::mt19937 gen{5};
+    Genome g = make_genome(gen, dt, GenomeParams{});
+    g.node_active.set();   // everything on: far more than max_compact_edges connections
+    for (int to = OUTPUT_START; to < max_genome_size; ++to) {
+        for (int from = 0; from < max_genome_size; ++from) g.conn_active.set(conn_index(to, from));
+    }
+    rebuild_derived(g);
+    ASSERT_TRUE(compile_grn(g).overflow);
+
+    SimState s;
+    add_test_cell(s, 100.f, 200.f, g, 0.7f);
+    s.current_sun_intensity[0] = 0.6f;
+    for (int t = 0; t < 5; ++t) update_grn(s, world_h, dt);
+    expect_matches_reference(s, dt);
 }

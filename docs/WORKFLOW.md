@@ -74,7 +74,9 @@ cmake --preset default          :: configure (once, or after CMakeLists changes)
 cmake --build --preset default  :: build app + tests
 ctest --preset default          :: run the suite
 build\life_sim.exe              :: run the app
-build\life_sim_bench.exe        :: timings + growth exponents (meaningful in Release only)
+cmake --preset release && cmake --build --preset release   :: Release build in build-release/
+build-release\life_sim.exe --cells 50000                  :: the app at scale
+build-release\life_sim_bench.exe                          :: timings + growth exponents (1k..128k cells)
 ```
 
 ## Test conventions

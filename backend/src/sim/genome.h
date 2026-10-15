@@ -38,6 +38,9 @@ static_assert(INTERNAL_COUNT > 0, "no free internal slots left");
 inline int conn_index(int row, int col) { return row * max_genome_size + col; }
 
 // --------- GENOME DEFINITION --------- //
+// Cold, heritable source of truth: dense so mutation/crossover stay simple and every
+// dormant weight is remembered. Only read at birth, mutation and inspection — the
+// per-tick systems read the CompactGrn compiled from it (below).
 struct Genome {
     // heritable
     Eigen::Matrix<float, max_genome_size, max_genome_size> W;   // W(i,j) = arrow from j into i
@@ -49,7 +52,6 @@ struct Genome {
     float photo_capacity;   // structural channel: how good this lineage *can* be at photosynthesis (0..1)
 
     // derived — rebuilt by rebuild_derived() whenever the heritable part changes
-    Eigen::Matrix<float, max_genome_size, max_genome_size> W_active;   // W with inactive conns/nodes zeroed
     std::array<float, max_genome_size> inv_sqrt_fan_in;
 };
 
@@ -68,12 +70,58 @@ inline void rebuild_derived(Genome& g) {
     for (int row = 0; row < max_genome_size; ++row) {
         int fan_in = 0;
         for (int col = 0; col < max_genome_size; ++col) {
-            const bool on = g.conn_active[conn_index(row, col)] && g.node_active[row] && g.node_active[col];
-            g.W_active(row, col) = on ? g.W(row, col) : 0.f;
-            if (on) ++fan_in;
+            if (g.conn_active[conn_index(row, col)] && g.node_active[row] && g.node_active[col]) ++fan_in;
         }
         g.inv_sqrt_fan_in[row] = 1.f / std::sqrt(static_cast<float>(std::max(fan_in, 1)));
     }
+}
+
+// --------- COMPACT GRN (hot, per-tick) --------- //
+// Everything a tick needs, small enough to stay in cache: the active connections as a
+// short list plus per-gene constants. Compiled from the Genome by compile_grn whenever
+// a cell gets a genome (set_genome). A genome with more than max_compact_edges active
+// connections sets `overflow`, and that cell's GRN falls back to the dense genome.
+const int max_compact_edges = 128;
+static_assert(max_genome_size <= 64, "node_mask is a uint64_t");
+
+struct CompactGrn {
+    uint64_t node_mask;                          // bit g set = gene g active
+    int edge_count;
+    bool overflow;
+    float photo_capacity;
+    std::array<float, max_genome_size> bias;
+    std::array<float, max_genome_size> rate;     // 1 / tau
+    std::array<float, max_genome_size> inv_sqrt_fan_in;
+    std::array<uint8_t, max_compact_edges> to, from;
+    std::array<float, max_compact_edges> w;
+};
+
+inline CompactGrn compile_grn(const Genome& g) {
+    CompactGrn c{};
+    for (int j = 0; j < max_genome_size; ++j) {
+        if (g.node_active[j]) c.node_mask |= 1ull << j;
+        c.bias[j] = g.bias[j];
+        c.rate[j] = 1.f / g.tau[j];
+        c.inv_sqrt_fan_in[j] = g.inv_sqrt_fan_in[j];
+    }
+    c.photo_capacity = g.photo_capacity;
+
+    // edges in (to, from) order — a fixed summation order keeps results deterministic
+    for (int to = OUTPUT_START; to < max_genome_size; ++to) {
+        if (!g.node_active[to]) continue;
+        for (int from = 0; from < max_genome_size; ++from) {
+            if (!g.conn_active[conn_index(to, from)] || !g.node_active[from]) continue;
+            if (c.edge_count == max_compact_edges) {
+                c.overflow = true;
+                return c;
+            }
+            c.to[c.edge_count] = static_cast<uint8_t>(to);
+            c.from[c.edge_count] = static_cast<uint8_t>(from);
+            c.w[c.edge_count] = g.W(to, from);
+            ++c.edge_count;
+        }
+    }
+    return c;
 }
 
 // --------- GENOME INITIALIZATION --------- //

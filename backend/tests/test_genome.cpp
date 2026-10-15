@@ -87,30 +87,58 @@ TEST_F(MakeGenome, TauIsFlooredAtDtAndSpansFastToSlow) {
     EXPECT_GT(hi, 5.f) << "no slow (memory) genes";
 }
 
-// --------- rebuild_derived --------- //
+// --------- rebuild_derived + compile_grn (hot, compact form) --------- //
 
-TEST(RebuildDerived, WActiveMatchesMasks) {
+TEST(RebuildDerived, FanInScaleMatchesMasks) {
     std::mt19937 gen{7};
     const Genome g = make_genome(gen, 1.f / 60.f, GenomeParams{});
     for (int row = 0; row < max_genome_size; ++row) {
         int fan_in = 0;
         for (int col = 0; col < max_genome_size; ++col) {
-            const bool on = g.conn_active[conn_index(row, col)] && g.node_active[row] && g.node_active[col];
-            EXPECT_FLOAT_EQ(g.W_active(row, col), on ? g.W(row, col) : 0.f);
-            fan_in += on;
+            fan_in += g.conn_active[conn_index(row, col)] && g.node_active[row] && g.node_active[col];
         }
         EXPECT_FLOAT_EQ(g.inv_sqrt_fan_in[row], 1.f / std::sqrt(static_cast<float>(std::max(fan_in, 1))));
     }
 }
 
-TEST(RebuildDerived, DeactivatingANodeSilencesItsConnections) {
+TEST(CompileGrn, EdgesMatchActiveConnections) {
+    std::mt19937 gen{7};
+    const Genome g = make_genome(gen, 1.f / 60.f, GenomeParams{});
+    const CompactGrn c = compile_grn(g);
+    ASSERT_FALSE(c.overflow);
+
+    int expected = 0;
+    for (int to = 0; to < max_genome_size; ++to) {
+        for (int from = 0; from < max_genome_size; ++from) {
+            if (g.conn_active[conn_index(to, from)] && g.node_active[to] && g.node_active[from]) ++expected;
+        }
+    }
+    ASSERT_EQ(c.edge_count, expected);
+    for (int e = 0; e < c.edge_count; ++e) {
+        EXPECT_TRUE(g.conn_active[conn_index(c.to[e], c.from[e])]);
+        EXPECT_FLOAT_EQ(c.w[e], g.W(c.to[e], c.from[e]));
+    }
+    for (int j = 0; j < max_genome_size; ++j) {
+        EXPECT_EQ(((c.node_mask >> j) & 1ull) != 0, static_cast<bool>(g.node_active[j]));
+        EXPECT_FLOAT_EQ(c.bias[j], g.bias[j]);
+        EXPECT_FLOAT_EQ(c.rate[j], 1.f / g.tau[j]);
+    }
+    EXPECT_FLOAT_EQ(c.photo_capacity, g.photo_capacity);
+}
+
+TEST(CompileGrn, DeactivatingANodeDropsItsEdges) {
     Genome g = make_blank_genome();
     connect(g, MOTILITY_X, INTERNAL_START, 2.f);
     rebuild_derived(g);
-    EXPECT_FLOAT_EQ(g.W_active(MOTILITY_X, INTERNAL_START), 2.f);
+    ASSERT_EQ(compile_grn(g).edge_count, 1);
 
     g.node_active.reset(INTERNAL_START);
     rebuild_derived(g);
-    EXPECT_FLOAT_EQ(g.W_active(MOTILITY_X, INTERNAL_START), 0.f);
+    EXPECT_EQ(compile_grn(g).edge_count, 0);
     EXPECT_FLOAT_EQ(g.W(MOTILITY_X, INTERNAL_START), 2.f) << "dormant weight should be kept";
+}
+
+TEST(CompileGrn, HotDataIsSmall) {
+    EXPECT_LT(sizeof(CompactGrn), 2048u) << "the per-tick data should stay cache-friendly";
+    EXPECT_LT(sizeof(CompactGrn) * 4, sizeof(Genome)) << "hot form should be a fraction of the cold genome";
 }

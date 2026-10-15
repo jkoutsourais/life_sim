@@ -33,7 +33,7 @@ void init_cells(SimState& state, std::mt19937& generator, int num_cells, float w
         state.r[i] = static_cast<uint8_t>(distribution_r(generator));
         state.g[i] = static_cast<uint8_t>(distribution_g(generator));
         state.b[i] = static_cast<uint8_t>(distribution_b(generator));
-        state.genome[i] = make_genome(generator, dt, genome_params);
+        set_genome(state, i, make_genome(generator, dt, genome_params));
     }
 }
 
@@ -47,6 +47,14 @@ size_t add_cell(SimState& state, uint64_t tick) {
     state.cell_id[i] = state.next_cell_id++;
     state.birth_tick[i] = tick;
     return i;
+}
+
+
+// The one way to give a cell a genome: stores the cold heritable copy and compiles the
+// hot per-tick form, so the two can't drift apart.
+void set_genome(SimState& state, size_t index, const Genome& genome) {
+    state.genome[index] = genome;
+    state.grn[index] = compile_grn(genome);
 }
 
 
@@ -148,7 +156,7 @@ void apply_photosynthesis(SimState& state, const MetabolismParams& m, float dt) 
     const size_t n = state.x.size();
     for (size_t i = 0; i < n; ++i) {
         const float output = state.expr[i][PHOTOSYNTHESIS];
-        const float gain = m.photo_rate * output * state.genome[i].photo_capacity * state.current_sun_intensity[i];
+        const float gain = m.photo_rate * output * state.grn[i].photo_capacity * state.current_sun_intensity[i];
         const float cost = m.photo_upkeep * output;
         state.energy[i] = std::min(state.energy[i] + (gain - cost) * dt, m.energy_max);
     }
@@ -175,8 +183,6 @@ void update_grn(SimState& state, float world_height, float dt, TickProfile* prof
     const size_t n = state.x.size();
     if (n == 0) return;
 
-    using Vec = Eigen::Matrix<float, max_genome_size, 1>;
-
     // (1) sense: clamp input genes from the world, normalized to ~0..1
     {
         PROFILE_SYSTEM(prof, SYS_GRN_SENSE, "update_grn:sense");
@@ -187,15 +193,30 @@ void update_grn(SimState& state, float world_height, float dt, TickProfile* prof
         }
     }
 
-    // (2) weighted sum over active connections + bias. expr_next holds the raw totals
-    //     until (3) turns them into levels.
+    // (2) weighted sum over active connections + bias, from the compact edge list.
+    //     expr_next holds the raw totals until (3) turns them into levels.
     {
         PROFILE_SYSTEM(prof, SYS_GRN_SUM, "update_grn:weighted_sum");
         for (size_t i = 0; i < n; ++i) {
-            const Genome& g = state.genome[i];
-            Eigen::Map<const Vec> expr_vec(state.expr[i].data());
-            Eigen::Map<const Vec> bias_vec(g.bias.data());
-            Eigen::Map<Vec>(state.expr_next[i].data()) = g.W_active * expr_vec + bias_vec;
+            const CompactGrn& c = state.grn[i];
+            const std::array<float, max_genome_size>& cur = state.expr[i];
+            std::array<float, max_genome_size>& total = state.expr_next[i];
+            total = c.bias;
+
+            if (!c.overflow) {
+                for (int e = 0; e < c.edge_count; ++e) {
+                    total[c.to[e]] += c.w[e] * cur[c.from[e]];
+                }
+            } else {
+                // rare: more active connections than the compact list holds -> dense genome
+                const Genome& g = state.genome[i];
+                for (int to = OUTPUT_START; to < max_genome_size; ++to) {
+                    if (!g.node_active[to]) continue;
+                    for (int from = 0; from < max_genome_size; ++from) {
+                        if (g.conn_active[conn_index(to, from)] && g.node_active[from]) total[to] += g.W(to, from) * cur[from];
+                    }
+                }
+            }
         }
     }
 
@@ -203,19 +224,19 @@ void update_grn(SimState& state, float world_height, float dt, TickProfile* prof
     {
         PROFILE_SYSTEM(prof, SYS_GRN_ACTIVATE, "update_grn:activate");
         for (size_t i = 0; i < n; ++i) {
-            const Genome& g = state.genome[i];
+            const CompactGrn& c = state.grn[i];
             for (int g_idx = OUTPUT_START; g_idx < max_genome_size; ++g_idx) {
-                if (!g.node_active[g_idx]) {
+                if (!((c.node_mask >> g_idx) & 1ull)) {
                     state.expr_next[i][g_idx] = 0.f;
                     continue;
                 }
 
                 //sigmoid
                 const float total = state.expr_next[i][g_idx];
-                float target = 1.0f / (1.0f + std::exp(-total * g.inv_sqrt_fan_in[g_idx]));
+                float target = 1.0f / (1.0f + std::exp(-total * c.inv_sqrt_fan_in[g_idx]));
 
                 // leak
-                float leak = dt / g.tau[g_idx];
+                float leak = dt * c.rate[g_idx];
 
                 // next calc
                 state.expr_next[i][g_idx] = state.expr[i][g_idx] + leak * (target - state.expr[i][g_idx]);
