@@ -1,6 +1,6 @@
 # Gate 07b — Fast cell drawing + cell shader (step 3V, part 2)
 
-Status: manual checks passed — closes when CI is green after push
+Status: passed (2026-10-15) — CI run 38813936960 green, manual checks confirmed
 Roadmap: step 3V items 4–5
 
 ## Addition

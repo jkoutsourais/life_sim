@@ -73,6 +73,7 @@ Done:
 - [Gate 05 — scale](docs/gates/05-scale.md): hybrid genome (hot compact GRN), release preset, perf report to 128k cells (passed)
 - [Gate 06 — division + mutation](docs/gates/06-division-mutation.md): roadmap step 3 — evolution runs; phototaxis emerges (passed)
 - [Gate 07a — lineage colour](docs/gates/07a-lineage-colour.md): hue families, colour-by lenses (C), day-tinted water (passed)
+- [Gate 07b — cell rendering](docs/gates/07b-cell-rendering.md): batched quads + cell shader, ~40 fps at 100k cells (passed)
 
 Next: step 3V (visual pass: lineage colour, shaders, instancing), then step 4 (cells occupy space).
 
