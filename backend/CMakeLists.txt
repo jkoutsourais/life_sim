@@ -12,14 +12,18 @@ option(LIFE_SIM_TRACY       "Instrument with Tracy (on-demand: ~free until the v
 include(FetchContent)
 
 # --- Eigen (header-only) ---
+# Download only; Eigen's own CMakeLists is skipped (SOURCE_SUBDIR points nowhere). It
+# probes for a Fortran compiler, which breaks Ninja + MSVC on CI runners that have MinGW.
 FetchContent_Declare(eigen
     GIT_REPOSITORY https://gitlab.com/libeigen/eigen.git
     GIT_TAG        3.4.0
-    GIT_SHALLOW    TRUE)
-set(EIGEN_BUILD_TESTING OFF CACHE BOOL "" FORCE)
-set(EIGEN_BUILD_DOC OFF CACHE BOOL "" FORCE)
+    GIT_SHALLOW    TRUE
+    SOURCE_SUBDIR  _headers_only)
 set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(eigen)
+add_library(eigen_headers INTERFACE)
+target_include_directories(eigen_headers SYSTEM INTERFACE ${eigen_SOURCE_DIR})
+add_library(Eigen3::Eigen ALIAS eigen_headers)
 
 # --- the simulation core (no graphics; renderer reads it, never the reverse) ---
 add_library(life_sim_core STATIC

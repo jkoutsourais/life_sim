@@ -56,4 +56,10 @@ costs and **how its cost grows with cell count**, plus history across commits.
 
 ## Notes
 - CI timings jitter ±10–20%; exponents are the trustworthy signal.
+- First report (`57704b1`): `update_grn` grows ~N^1.31, almost all in
+  `weighted_sum`. Not algorithmic — each cell carries ~13 KB of genome (two
+  40×40 float matrices), which falls out of CPU cache between 1k and 16k cells.
+  Candidates later: sparse matvec over active connections, one matrix instead
+  of `W` + `W_active`, clones sharing a genome.
+- CI is Ninja + ccache everywhere; first run after a cache miss is full-length.
 - Bench and report are graphics-free; nothing here touches the app.
