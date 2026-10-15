@@ -1,6 +1,6 @@
 # Gate 07a — Lineage colour, colour-by lenses, water gradient (step 3V, part 1)
 
-Status: built — tests green, awaiting manual checks
+Status: manual checks passed — closes when CI is green after push
 Roadmap: step 3V items 1–3. (07b: instancing + cell shader. 07c: trails, light
 rays, particles, bloom.)
 
@@ -40,10 +40,10 @@ rays, particles, bloom.)
 | `WaterTint.NoonIsBlueTwilightIsWarm` | tint curve hits its anchors |
 
 ## Manual checks
-- [ ] After a few minutes at fast-forward, the lit band shows a few dominant colour families.
-- [ ] `C` cycles lenses; energy lens makes starving regions obvious.
-- [ ] Water shifts colour through the day; looks smooth (no banding).
-- [ ] Render time in the profiler drops (one gradient instead of 720 rows).
+- [x] After a few minutes at fast-forward, the lit band shows a few dominant colour families.
+- [x] `C` cycles lenses; energy lens makes starving regions obvious.
+- [x] Water shifts colour through the day; looks smooth (no banding).
+- [x] Render time in the profiler drops (one gradient instead of 720 rows).
 
 ## Notes
 - As built: colour is a single `hue` per cell (replacing `r, g, b`) — drifting a
