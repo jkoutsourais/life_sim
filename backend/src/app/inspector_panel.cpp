@@ -204,9 +204,10 @@ void draw_grn_graph(const Genome& g, const std::array<float, max_genome_size>& e
 
 // --------- C. SPARKLINES --------- //
 
-void draw_sparklines(const Genome& g, const GeneHistory& h) {
+void draw_sparklines(const Genome& g, const GeneHistory& h, bool paused) {
     if (h.count < 2) {
-        ImGui::TextDisabled("collecting history...");
+        if (paused) ImGui::TextDisabled("sim is paused: history records one sample per tick while it runs");
+        else        ImGui::TextDisabled("collecting history... (%d / %d ticks)", h.count, GeneHistory::capacity);
         return;
     }
     std::vector<float> values(h.count);
@@ -436,8 +437,11 @@ void draw_inspector_panels(InspectorState& insp, const Simulation& sim) {
         if (ImGui::CollapsingHeader(regulators_title.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
             draw_regulators(g, expr, insp.focus_gene[k]);
         }
-        if (ImGui::CollapsingHeader("history (last 300 ticks)")) {
-            draw_sparklines(g, insp.history[k]);
+        char history_title[64];
+        std::snprintf(history_title, sizeof(history_title), "history (%d / %d ticks)%s###history",
+                      insp.history[k].count, GeneHistory::capacity, sim.paused ? " - paused" : "");
+        if (ImGui::CollapsingHeader(history_title)) {
+            draw_sparklines(g, insp.history[k], sim.paused);
         }
         if (ImGui::CollapsingHeader("weight matrix")) {
             draw_heatmap(g);
