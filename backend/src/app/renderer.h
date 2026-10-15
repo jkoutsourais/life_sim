@@ -12,7 +12,6 @@ struct Effects {
     bool trails = true;
     bool light_rays = true;
     bool particles = true;
-    bool bloom = true;
     bool vignette = true;
 };
 
@@ -55,7 +54,7 @@ private:
     Texture2D white_{};
     LoadedShader cell_shader_, rays_shader_, post_shader_;
     RenderTexture2D trails_{};      // world-space, trail_scale x world size
-    RenderTexture2D scene_{};       // screen-size, for bloom/vignette
+    RenderTexture2D scene_{};       // screen-size, for the vignette pass
     int scene_w_ = 0, scene_h_ = 0;
     std::vector<CellQuad> quads_;   // rebuilt every frame; kept to reuse its memory
 
@@ -63,6 +62,5 @@ private:
     static constexpr float kZoomMax = 8.0f;
     static constexpr float kTrailScale = 2.f;       // trail texture pixels per world unit
     static constexpr float kTrailHalfLife = 0.25f;  // seconds for a trail to fade to half
-    static constexpr float kBloom = 0.6f;
     static constexpr float kVignette = 0.35f;
 };

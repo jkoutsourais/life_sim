@@ -48,5 +48,6 @@ Roadmap: step 3V items 6–8. Last part of the visual pass.
 - [ ] 50k cells with everything on still holds ≥ 30 fps; profiler shows each effect's cost.
 
 ## Notes
+- Bloom built, then removed at the user's request (post pass keeps only the vignette).
 - Trails/bloom need render textures: resize them with the window.
 - Effects are renderer-only — nothing touches the sim.

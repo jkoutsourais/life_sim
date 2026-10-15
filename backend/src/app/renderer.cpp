@@ -113,7 +113,7 @@ void Renderer::render(const SimState& state, const RenderView& view) {
     build_cell_quads(state, view.lens, view.tick, view.forces, quads_);
     if (view.effects.trails) update_trails(view);
 
-    const bool post = post_shader_.ready && (view.effects.bloom || view.effects.vignette);
+    const bool post = post_shader_.ready && view.effects.vignette;
     if (!post) {
         draw_world(state, view);
         return;
@@ -125,16 +125,12 @@ void Renderer::render(const SimState& state, const RenderView& view) {
     draw_world(state, view);
     EndTextureMode();
 
-    const float resolution[2] = { static_cast<float>(scene_w_), static_cast<float>(scene_h_) };
-    const float bloom = view.effects.bloom ? kBloom : 0.f;
-    const float vignette = view.effects.vignette ? kVignette : 0.f;
+    const float vignette = kVignette;
     Shader& s = post_shader_.shader;
     BeginShaderMode(s);
-    SetShaderValue(s, GetShaderLocation(s, "resolution"), resolution, SHADER_UNIFORM_VEC2);
-    SetShaderValue(s, GetShaderLocation(s, "bloom"), &bloom, SHADER_UNIFORM_FLOAT);
     SetShaderValue(s, GetShaderLocation(s, "vignette"), &vignette, SHADER_UNIFORM_FLOAT);
     // render textures are stored upside down: negative height flips them back
-    DrawTextureRec(scene_.texture, { 0.f, 0.f, resolution[0], -resolution[1] }, { 0.f, 0.f }, WHITE);
+    DrawTextureRec(scene_.texture, { 0.f, 0.f, static_cast<float>(scene_w_), -static_cast<float>(scene_h_) }, { 0.f, 0.f }, WHITE);
     EndShaderMode();
 }
 

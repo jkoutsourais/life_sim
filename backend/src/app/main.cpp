@@ -165,8 +165,6 @@ int main(int argc, char** argv) {
                 ImGui::Checkbox("light rays", &effects.light_rays);
                 ImGui::SameLine();
                 ImGui::Checkbox("particles", &effects.particles);
-                ImGui::Checkbox("bloom", &effects.bloom);
-                ImGui::SameLine();
                 ImGui::Checkbox("vignette", &effects.vignette);
                 ImGui::TextDisabled("cost of each shows in the profiler's render time");
             }
