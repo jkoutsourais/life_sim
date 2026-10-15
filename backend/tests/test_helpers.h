@@ -27,7 +27,7 @@ inline void connect(Genome& g, int to, int from, float weight) {
 
 // One cell at (x, y) carrying the given genome.
 inline size_t add_test_cell(SimState& state, float x, float y, const Genome& g, float energy = 1.f, float radius = 10.f) {
-    const size_t i = add_cell(state);
+    const size_t i = add_cell(state, 0);
     state.x[i] = x;
     state.y[i] = y;
     state.energy[i] = energy;

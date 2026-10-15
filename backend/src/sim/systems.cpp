@@ -24,7 +24,7 @@ void init_cells(SimState& state, std::mt19937& generator, int num_cells, float w
 
 
     for (int c = 0; c < num_cells; c++) {
-        const size_t i = add_cell(state);
+        const size_t i = add_cell(state, 0);   // founders are born at tick 0
         state.x[i] = distribution_x(generator);
         state.y[i] = distribution_y(generator);
         state.energy[i] = distribution_energy(generator);
@@ -38,12 +38,14 @@ void init_cells(SimState& state, std::mt19937& generator, int num_cells, float w
 }
 
 
-// Appends one cell with every field default-initialized (zeros; expression born fresh).
-size_t add_cell(SimState& state) {
+// Appends one cell born at `tick`, every other field default-initialized
+// (zeros; expression born fresh).
+size_t add_cell(SimState& state, uint64_t tick) {
     for_each_field(state, [](auto& field) { field.emplace_back(); });
     const size_t i = state.x.size() - 1;
     state.alive[i] = 1;
     state.cell_id[i] = state.next_cell_id++;
+    state.birth_tick[i] = tick;
     return i;
 }
 

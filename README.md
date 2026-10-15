@@ -14,6 +14,7 @@ by its own small recurrent gene regulatory network (GRN) built from its genome.
 ```
 backend/src/sim/   simulation core (library, no graphics)
 backend/src/app/   raylib + ImGui dev app
+backend/src/inspect/  inspector logic (picking, selection; graphics-free, tested)
 backend/tests/     GoogleTest suite
 backend/bench/     headless benchmark (per-commit perf report)
 tools/             perf report script (Python)
@@ -54,7 +55,7 @@ Done:
 - Energy: per-cell energy, upkeep, end-of-tick death
 - Step 1 (partial): Option B genome (reserved slot blocks, sparse evolvable
   topology, per-gene `tau`), GRN tick, motility from GRN outputs
-- [Gate 00 — foundation fixes](docs/gates/00-foundation.md): test suite, CI, per-cell RNG, fast-forward
+- [Gate 00 — foundation fixes](docs/gates/00-foundation.md): test suite, CI, per-cell RNG, fast-forward (passed)
 - [Gate 01 — profiling](docs/gates/01-profiling.md): in-app profiler task bar + Tracy (passed)
 - [Gate 01b — perf report](docs/gates/01b-perf-report.md): per-commit timings + growth exponents in CI, history on the `perf-data` branch (passed)
 

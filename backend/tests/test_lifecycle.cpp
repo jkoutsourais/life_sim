@@ -35,8 +35,8 @@ TEST(FieldRegistry, EveryPerCellVectorIsRegistered) {
 
 TEST(AddCell, GrowsEveryFieldAndAssignsFreshIds) {
     SimState s;
-    add_cell(s);
-    add_cell(s);
+    add_cell(s, 0);
+    add_cell(s, 0);
     expect_all_fields_size(s, 2);
     EXPECT_EQ(s.cell_id[0], 0u);
     EXPECT_EQ(s.cell_id[1], 1u);
@@ -45,7 +45,7 @@ TEST(AddCell, GrowsEveryFieldAndAssignsFreshIds) {
 
 TEST(AddCell, ExpressionIsBornFresh) {
     SimState s;
-    add_cell(s);
+    add_cell(s, 0);
     for (float v : s.expr[0]) EXPECT_FLOAT_EQ(v, 0.f);
     for (float v : s.expr_next[0]) EXPECT_FLOAT_EQ(v, 0.f);
 }
@@ -57,7 +57,7 @@ TEST(AddCell, NewCellAfterADeathDoesNotInheritItsSlot) {
     s.alive[0] = 0;
     remove_dead_cells(s);
 
-    add_cell(s);
+    add_cell(s, 0);
     for (float v : s.expr[0]) EXPECT_FLOAT_EQ(v, 0.f);
     EXPECT_EQ(s.cell_id[0], 1u) << "ids are never reused";
 }
@@ -102,7 +102,7 @@ TEST(RemoveDeadCells, RemovesOnlyDeadAndKeepsFieldsTogether) {
 
 TEST(RemoveDeadCells, ConsecutiveDeadAtTheEnd) {
     SimState s;
-    for (int k = 0; k < 4; ++k) add_cell(s);
+    for (int k = 0; k < 4; ++k) add_cell(s, 0);
     s.alive[2] = 0;
     s.alive[3] = 0;
     remove_dead_cells(s);
@@ -111,7 +111,7 @@ TEST(RemoveDeadCells, ConsecutiveDeadAtTheEnd) {
 
 TEST(RemoveDeadCells, HandlesAllDeadAndNoneDead) {
     SimState s;
-    for (int k = 0; k < 3; ++k) add_cell(s);
+    for (int k = 0; k < 3; ++k) add_cell(s, 0);
     remove_dead_cells(s);
     expect_all_fields_size(s, 3);
 

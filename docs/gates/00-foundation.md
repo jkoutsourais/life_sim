@@ -1,6 +1,6 @@
 # Gate 00 — Foundation fixes
 
-Status: in progress — tests green, awaiting review + manual checks
+Status: passed (2026-10-15) — suite green locally + CI, manual checks confirmed
 Roadmap: step 1 cleanup, before the inspector and step 2
 
 ## Addition
@@ -62,9 +62,9 @@ repo layout they're verified by.
 | `Determinism.*` | same seed → identical state, including with deaths; `step` ≡ `tick_once` (#8) |
 
 ## Manual checks
-- [ ] App runs; cells move under GRN control and stop/slow rather than accelerating forever.
-- [ ] `F` toggles fast-forward; ticks/frame jumps well above 1; overlay stays responsive.
-- [ ] Cells still die over time (no light income yet).
+- [x] App runs; cells move under GRN control and stop/slow rather than accelerating forever.
+- [x] `F` toggles fast-forward; ticks/frame jumps well above 1; overlay stays responsive.
+- [x] Cells still die over time (no light income yet).
 
 ## Notes
 - Genome is ~13 KB per cell (two 40×40 float matrices). Fine now; at step 12

@@ -27,8 +27,9 @@ add_executable(life_sim_tests
     test_rng.cpp
     test_determinism.cpp
     test_profile.cpp
-    test_bench.cpp)
-target_link_libraries(life_sim_tests PRIVATE life_sim_core life_sim_bench_lib GTest::gtest_main)
+    test_bench.cpp
+    test_inspect.cpp)
+target_link_libraries(life_sim_tests PRIVATE life_sim_core life_sim_bench_lib life_sim_inspect GTest::gtest_main)
 
 gtest_discover_tests(life_sim_tests DISCOVERY_MODE PRE_TEST)
 

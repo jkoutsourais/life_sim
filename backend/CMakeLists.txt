@@ -46,6 +46,11 @@ if (LIFE_SIM_TRACY)
     target_compile_definitions(life_sim_core PUBLIC LIFE_SIM_TRACY)
 endif()
 
+# --- inspector logic (graphics-free so it can be tested; the app draws it) ---
+add_library(life_sim_inspect STATIC src/inspect/inspect.cpp)
+target_include_directories(life_sim_inspect PUBLIC src/inspect)
+target_link_libraries(life_sim_inspect PUBLIC life_sim_core)
+
 # --- headless benchmark (per-commit perf report; see docs/gates/01b-perf-report.md) ---
 add_library(life_sim_bench_lib STATIC bench/bench.cpp)
 target_include_directories(life_sim_bench_lib PUBLIC bench)
@@ -89,7 +94,7 @@ if (LIFE_SIM_BUILD_APP)
         src/app/main.cpp
         src/app/renderer.cpp
         src/app/profiler_panel.cpp)
-    target_link_libraries(life_sim PRIVATE life_sim_core raylib imgui_rl)
+    target_link_libraries(life_sim PRIVATE life_sim_core life_sim_inspect raylib imgui_rl)
 endif()
 
 # --- tests ---

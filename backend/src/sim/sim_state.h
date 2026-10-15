@@ -12,6 +12,7 @@ struct SimState {
     std::vector<Genome> genome;
     std::vector<std::array<float, max_genome_size>> expr, expr_next;
     std::vector<uint64_t> cell_id;
+    std::vector<uint64_t> birth_tick;
     uint64_t next_cell_id = 0;
 };
 
@@ -27,7 +28,7 @@ void for_each_field(State& s, F&& f) {
     f(s.r); f(s.g); f(s.b);
     f(s.genome);
     f(s.expr); f(s.expr_next);
-    f(s.cell_id);
+    f(s.cell_id); f(s.birth_tick);
 }
 
 struct EigenMapState {

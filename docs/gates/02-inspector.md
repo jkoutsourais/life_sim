@@ -1,6 +1,6 @@
 # Gate 02 — Cell inspector
 
-Status: defining — tests below are proposed, not yet agreed
+Status: agreed — building
 Roadmap: step 1, "cell inspector" (+ docs/STEP1_BUILD_PLAN.md Phase F)
 
 ## Addition
@@ -35,18 +35,18 @@ camera follow.
 **H. Death** — if the selected cell dies, the panel shows "died at tick N"
 instead of vanishing.
 
-## Decisions (open)
+## Decisions (agreed: all recommended options)
 1. **Where logic lives** — (a) new `backend/src/inspect/` library (no raylib,
    tested) used by the app ← recommended; (b) all inside `src/app` (simpler,
    untestable).
 2. **Inactive genes in the graph** — (a) ghosted (shows dormant capacity)
    ← recommended; (b) hidden (cleaner).
-3. **History length** — e.g. 300 ticks (5 s at 1×). At fast-forward, sample
-   per tick or per frame?
+3. **History length** — 300 samples, one per **tick** (5 s at 1×; at
+   fast-forward the window covers fewer seconds but every tick is seen).
 4. **Graph layout** — fixed columns by block ← recommended, vs. force-directed
    (prettier, jumpy).
 
-## Gate tests (proposed)
+## Gate tests (agreed)
 | Test | Proves |
 |------|--------|
 | `Pick.SelectsCellUnderCursor` | click inside a cell's radius returns its id |

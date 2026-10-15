@@ -57,6 +57,7 @@ backend/
   CMakeLists.txt     life_sim_core (lib), life_sim (app), life_sim_bench, tests
   src/sim/           the simulation — no graphics, no raylib
   src/app/           raylib/ImGui dev app; reads sim state, never writes it
+  src/inspect/       inspector logic the app draws (graphics-free, tested)
   tests/             GoogleTest suite, one file per area
   bench/             life_sim_bench: headless timings + growth exponents -> JSON
 ```
