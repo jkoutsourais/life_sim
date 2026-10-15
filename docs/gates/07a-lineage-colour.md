@@ -1,6 +1,6 @@
 # Gate 07a — Lineage colour, colour-by lenses, water gradient (step 3V, part 1)
 
-Status: manual checks passed — closes when CI is green after push
+Status: passed (2026-10-15) — CI run 38811873326 green, manual checks confirmed
 Roadmap: step 3V items 1–3. (07b: instancing + cell shader. 07c: trails, light
 rays, particles, bloom.)
 
