@@ -56,6 +56,7 @@ Done:
   topology, per-gene `tau`), GRN tick, motility from GRN outputs
 - [Gate 00 — foundation fixes](docs/gates/00-foundation.md): test suite, CI, per-cell RNG, fast-forward
 - [Gate 01 — profiling](docs/gates/01-profiling.md): in-app profiler task bar + Tracy (passed)
+- [Gate 01b — perf report](docs/gates/01b-perf-report.md): per-commit timings + growth exponents in CI, history on the `perf-data` branch (passed)
 
 Next: cell inspector (GRN view), then movement cost and step 2 (light → energy).
 

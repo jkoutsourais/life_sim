@@ -1,6 +1,6 @@
 # Gate 01b — Per-commit performance report
 
-Status: agreed — building
+Status: passed (2026-10-15) — CI runs 38669693380 + perf-data history verified
 Roadmap: cross-cutting; extends Gate 01
 
 ## Addition
@@ -50,9 +50,9 @@ costs and **how its cost grows with cell count**, plus history across commits.
 | *(CI)* `perf` job green on push | bench + report run end to end |
 
 ## Manual checks
-- [ ] A commit's CI run shows the perf table in its summary.
-- [ ] Charts download from the run's artifacts and look right.
-- [ ] History grows by one entry per push (D1).
+- [x] A commit's CI run shows the perf table in its summary.
+- [x] Charts download from the run's artifacts and look right.
+- [x] History grows by one entry per push (D1).
 
 ## Notes
 - CI timings jitter ±10–20%; exponents are the trustworthy signal.
