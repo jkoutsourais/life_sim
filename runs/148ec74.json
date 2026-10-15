@@ -1,0 +1,21 @@
+{
+  "commit": "148ec74",
+  "warmup_ticks": 60,
+  "measured_ticks": 300,
+  "seed": 42,
+  "sizes": [1000, 4000, 16000],
+  "cells_end": [1000, 4000, 16000],
+  "tick": {"median_us": [281.527, 2078.39, 10088.7], "exponent": 1.29083},
+  "systems": [
+    {"name": "update_cell_light", "parent": null, "median_us": [0.3, 1.183, 4.4435], "exponent": 0.972166},
+    {"name": "update_grn", "parent": null, "median_us": [275.51, 2046.92, 9960.32], "exponent": 1.294},
+    {"name": "update_grn:sense", "parent": "update_grn", "median_us": [0.911, 6.362, 39.2685], "exponent": 1.35744},
+    {"name": "update_grn:weighted_sum", "parent": "update_grn", "median_us": [178.179, 1566.52, 7444.59], "exponent": 1.3462},
+    {"name": "update_grn:activate", "parent": "update_grn", "median_us": [80.441, 410.612, 2221.5], "exponent": 1.19687},
+    {"name": "update_grn:swap", "parent": "update_grn", "median_us": [14.8675, 59.446, 244.412], "exponent": 1.00977},
+    {"name": "apply_energy_upkeep", "parent": null, "median_us": [0.7915, 3.2565, 12.894], "exponent": 1.00649},
+    {"name": "update_physics", "parent": null, "median_us": [2.5045, 13.405, 61.104], "exponent": 1.15217},
+    {"name": "resolve_world_bounds", "parent": null, "median_us": [1.663, 7.3985, 40.29], "exponent": 1.14964},
+    {"name": "remove_dead_cells", "parent": null, "median_us": [0.441, 2.515, 10.825], "exponent": 1.15436}
+  ]
+}
