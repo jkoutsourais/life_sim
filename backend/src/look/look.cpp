@@ -88,6 +88,17 @@ Rgb cell_colour(Lens lens, const SimState& s, size_t i, uint64_t tick, const For
 }
 
 
+void build_cell_quads(const SimState& s, Lens lens, uint64_t tick, const ForceParams& f, std::vector<CellQuad>& out) {
+    out.resize(s.x.size());
+    for (size_t i = 0; i < s.x.size(); ++i) {
+        const float r = s.radius[i];
+        const float energy = std::clamp(s.energy[i], 0.f, 1.f);
+        out[i] = { s.x[i] - r, s.y[i] - r, 2.f * r, cell_colour(lens, s, i, tick, f),
+                   static_cast<uint8_t>(std::lround(energy * 255.f)) };
+    }
+}
+
+
 Rgb water_tint(float raw_sun) {
     const Rgb noon     = {  50, 130, 200 };
     const Rgb twilight = { 210, 120,  80 };

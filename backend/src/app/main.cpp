@@ -26,6 +26,8 @@ int main(int argc, char** argv) {
     SetTargetFPS(60);
 
     Renderer renderer;
+    renderer.load_assets();
+    bool cell_shader = true;
     bool show_overlay = true;
     bool fast_forward = false;
     const double fast_forward_budget = 0.012;   // seconds of sim work per frame (~leaves time to draw at 60 fps)
@@ -106,7 +108,7 @@ int main(int argc, char** argv) {
             LIFE_SIM_ZONE("render");
             const ProfileClock::time_point start = ProfileClock::now();
             const RenderView view = { sim.world_width, sim.world_height, sim.min_depth_light, sim.raw_sun,
-                                      sim.tick, lens, sim.force_params };
+                                      sim.tick, lens, sim.force_params, cell_shader };
             renderer.render(sim.state, view);
             BeginMode2D(renderer.camera());
             draw_inspector_world(inspector, sim.state);
@@ -150,6 +152,10 @@ int main(int argc, char** argv) {
                 ImGui::Dummy(ImVec2(w, 10.f));
             }
             ImGui::TextDisabled("%s", lens_legend(lens));
+            ImGui::BeginDisabled(!renderer.cell_shader_ready());
+            ImGui::Checkbox("cell shader", &cell_shader);
+            ImGui::EndDisabled();
+            if (!renderer.cell_shader_ready()) ImGui::TextDisabled("(shader failed to load: plain circles)");
             ImGui::Separator();
             ImGui::TextDisabled("I: inspect tool   V: select tool   E: back out");
             ImGui::End();
@@ -165,6 +171,7 @@ int main(int argc, char** argv) {
 
     }
 
+    renderer.unload_assets();
     rlImGuiShutdown();
     CloseWindow();
     return 0;

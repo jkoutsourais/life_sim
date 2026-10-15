@@ -1,6 +1,6 @@
 # Gate 07b — Fast cell drawing + cell shader (step 3V, part 2)
 
-Status: agreed — building
+Status: built — tests green, awaiting manual checks
 Roadmap: step 3V items 4–5
 
 ## Addition

@@ -36,6 +36,8 @@ add_executable(life_sim_tests
     test_look.cpp)
 target_link_libraries(life_sim_tests PRIVATE life_sim_core life_sim_bench_lib life_sim_inspect life_sim_look GTest::gtest_main)
 
+target_compile_definitions(life_sim_tests PRIVATE LIFE_SIM_ASSET_DIR="${PROJECT_SOURCE_DIR}/assets")
+
 gtest_discover_tests(life_sim_tests DISCOVERY_MODE PRE_TEST)
 
 # Python tooling tests (tools/), so ctest / the pre-push hook / CI cover them too.

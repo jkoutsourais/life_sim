@@ -2,6 +2,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <vector>
 
 #include "colour.h"
 #include "look.h"
@@ -114,4 +118,53 @@ TEST(WaterTint, NoonIsBlueTwilightIsWarm) {
     EXPECT_GT(twilight.r, twilight.b) << "sunrise/sunset is warm";
     EXPECT_LT(luminance(night), luminance(twilight));
     EXPECT_LT(luminance(night), luminance(noon));
+}
+
+// --------- CELL QUADS (07b) --------- //
+
+TEST(CellQuads, OneQuadPerCell) {
+    SimState s;
+    for (int k = 0; k < 7; ++k) add_test_cell(s, 10.f * k, 5.f, make_blank_genome());
+    std::vector<CellQuad> quads;
+    build_cell_quads(s, Lens::Lineage, 0, ForceParams{}, quads);
+    EXPECT_EQ(quads.size(), 7u);
+    build_cell_quads(s, Lens::Energy, 0, ForceParams{}, quads);
+    EXPECT_EQ(quads.size(), 7u) << "rebuilding replaces, never appends";
+}
+
+TEST(CellQuads, QuadCoversTheCircle) {
+    SimState s;
+    add_test_cell(s, 100.f, 50.f, make_blank_genome(), 1.f, 12.f);
+    std::vector<CellQuad> quads;
+    build_cell_quads(s, Lens::Lineage, 0, ForceParams{}, quads);
+    EXPECT_FLOAT_EQ(quads[0].x, 88.f);
+    EXPECT_FLOAT_EQ(quads[0].y, 38.f);
+    EXPECT_FLOAT_EQ(quads[0].size, 24.f);
+}
+
+TEST(CellQuads, ColourAndEnergyPacked) {
+    SimState s;
+    add_test_cell(s, 0.f, 0.f, make_blank_genome(), 0.5f);
+    add_test_cell(s, 0.f, 0.f, make_blank_genome(), 7.f);
+    add_test_cell(s, 0.f, 0.f, make_blank_genome(), -1.f);
+    s.hue[0] = 0.25f;
+    std::vector<CellQuad> quads;
+    build_cell_quads(s, Lens::Lineage, 0, ForceParams{}, quads);
+
+    const Rgb expected = lineage_colour(0.25f);
+    EXPECT_EQ(quads[0].colour.r, expected.r);
+    EXPECT_EQ(quads[0].colour.g, expected.g);
+    EXPECT_EQ(quads[0].colour.b, expected.b);
+    EXPECT_NEAR(quads[0].energy_byte, 128, 1);
+    EXPECT_EQ(quads[1].energy_byte, 255) << "clamped high";
+    EXPECT_EQ(quads[2].energy_byte, 0) << "clamped low";
+}
+
+TEST(Assets, ShaderFilesExist) {
+    const std::string path = std::string(LIFE_SIM_ASSET_DIR) + "/shaders/cell.fs";
+    std::ifstream f(path);
+    ASSERT_TRUE(f.good()) << path;
+    const std::string src((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    EXPECT_NE(src.find("void main"), std::string::npos);
+    EXPECT_NE(src.find("#version 330"), std::string::npos) << "raylib's desktop GL 3.3 shaders need this";
 }

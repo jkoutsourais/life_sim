@@ -1,5 +1,7 @@
 #include <algorithm>
+#include <string>
 #include <raylib.h>
+#include <rlgl.h>
 #include "imgui.h"
 
 #include "renderer.h"
@@ -73,9 +75,44 @@ void Renderer::render(const SimState& state, const RenderView& view) const {
     // --------------------------------------------------------------------- //
     // ------------------------------- CELLS -------------------------------- //
     // --------------------------------------------------------------------- //
-    for (size_t i = 0; i < state.x.size(); ++i) {
-        const Rgb c = cell_colour(view.lens, state, i, view.tick, view.forces);
-        DrawCircleV({ state.x[i], state.y[i] }, state.radius[i], { c.r, c.g, c.b, 255 });
+    if (view.cell_shader && shader_ready_) {
+        // one textured quad per cell through raylib's batch; the shader draws the cell
+        build_cell_quads(state, view.lens, view.tick, view.forces, quads_);
+        const float time = static_cast<float>(GetTime());
+        BeginShaderMode(cell_shader_);
+        SetShaderValue(cell_shader_, time_loc_, &time, SHADER_UNIFORM_FLOAT);
+        const Rectangle src = { 0.f, 0.f, 1.f, 1.f };
+        for (const CellQuad& q : quads_) {
+            DrawTexturePro(white_, src, { q.x, q.y, q.size, q.size }, { 0.f, 0.f }, 0.f,
+                           { q.colour.r, q.colour.g, q.colour.b, q.energy_byte });
+        }
+        EndShaderMode();
+    } else {
+        for (size_t i = 0; i < state.x.size(); ++i) {
+            const Rgb c = cell_colour(view.lens, state, i, view.tick, view.forces);
+            DrawCircleV({ state.x[i], state.y[i] }, state.radius[i], { c.r, c.g, c.b, 255 });
+        }
     }
     EndMode2D();
+}
+
+
+void Renderer::load_assets() {
+    Image pixel = GenImageColor(1, 1, WHITE);
+    white_ = LoadTextureFromImage(pixel);
+    UnloadImage(pixel);
+
+    // shaders are copied next to the exe at build time (see CMakeLists)
+    const std::string path = std::string(GetApplicationDirectory()) + "assets/shaders/cell.fs";
+    cell_shader_ = LoadShader(nullptr, path.c_str());
+    shader_ready_ = IsShaderValid(cell_shader_) && cell_shader_.id != rlGetShaderIdDefault();
+    if (shader_ready_) time_loc_ = GetShaderLocation(cell_shader_, "time");
+    else TraceLog(LOG_WARNING, "cell shader not loaded (%s): falling back to circles", path.c_str());
+}
+
+
+void Renderer::unload_assets() {
+    if (shader_ready_) UnloadShader(cell_shader_);
+    UnloadTexture(white_);
+    shader_ready_ = false;
 }

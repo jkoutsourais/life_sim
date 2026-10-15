@@ -103,6 +103,10 @@ if (LIFE_SIM_BUILD_APP)
         src/app/inspector_panel.cpp
         src/app/toolbar.cpp)
     target_link_libraries(life_sim PRIVATE life_sim_core life_sim_inspect life_sim_look raylib imgui_rl)
+
+    # shaders etc. live in backend/assets; copy them next to the exe on every build
+    add_custom_command(TARGET life_sim POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:life_sim>/assets)
 endif()
 
 # --- tests ---
