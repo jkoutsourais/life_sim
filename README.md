@@ -1,21 +1,21 @@
-### life_sim perf — `148ec74`
+### life_sim perf — `c9fa294`
 
-tick @ 16000 cells: **10.09 ms** · growth **N^1.29** · vs previous -0%
+tick @ 16000 cells: **9.87 ms** · growth **N^1.50** · vs previous -2%
 
 | system | 1000 cells | 4000 cells | 16000 cells | µs / 1k cells | growth | Δ vs prev |
 |---|---:|---:|---:|---:|---:|---:|
-| update_cell_light | 0.3 | 1.2 | 4.4 | 0.3 | 0.97 | -1% |
-| update_grn | 276 | 2047 | 9960 | 622.5 | 1.29 | -0% |
-| ↳ sense | 0.9 | 6.4 | 39.3 | 2.5 | 1.36 | -5% |
-| ↳ weighted_sum | 178 | 1567 | 7445 | 465.3 | 1.35 | +1% |
-| ↳ activate | 80.4 | 411 | 2222 | 138.8 | 1.20 | -6% |
-| ↳ swap | 14.9 | 59.4 | 244 | 15.3 | 1.01 | -0% |
-| apply_energy_upkeep | 0.8 | 3.3 | 12.9 | 0.8 | 1.01 | +1% |
-| update_physics | 2.5 | 13.4 | 61.1 | 3.8 | 1.15 | -11% |
-| resolve_world_bounds | 1.7 | 7.4 | 40.3 | 2.5 | 1.15 | -3% |
-| remove_dead_cells | 0.4 | 2.5 | 10.8 | 0.7 | 1.15 | +49% |
+| update_cell_light | 0.2 | 1.0 | 3.5 | 0.2 | 1.01 | -22% |
+| update_grn | 149 | 1951 | 9781 | 611.3 | 1.51 | -2% |
+| ↳ sense | 0.6 | 2.9 | 23.2 | 1.5 | 1.34 | -41% |
+| ↳ weighted_sum | 98.0 | 1481 | 6321 | 395.1 | 1.50 | -15% |
+| ↳ activate | 40.7 | 424 | 3245 | 202.8 | 1.58 ⚠ (was 1.20) | +46% |
+| ↳ swap | 8.7 | 36.9 | 143 | 9.0 | 1.01 | -41% |
+| apply_energy_upkeep | 0.4 | 2.4 | 6.9 | 0.4 | 1.04 | -46% |
+| update_physics | 1.4 | 8.6 | 53.9 | 3.4 | 1.31 | -12% |
+| resolve_world_bounds | 1.0 | 3.8 | 17.1 | 1.1 | 1.04 | -58% |
+| remove_dead_cells | 0.3 | 2.0 | 5.1 | 0.3 | 1.03 | -53% |
 
-Median µs per tick. growth ≈1 linear, ≈2 quadratic. Δ is at the largest size; CI timings jitter ±10–20%.
+Median µs per tick. growth ≈1 linear, ≈2 quadratic. Δ is at the largest size; CI timings jitter ±10–20%. ⚠ = growth rose by more than 0.3 — a real complexity change.
 
 ![history](charts/history.png)
 
