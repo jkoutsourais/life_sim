@@ -30,9 +30,9 @@ void main() {
     float d = length(p);
     float edge = fwidth(d);                         // one screen pixel, in units of radius
 
-    float packed = floor(fragColor.a * 255.0 + 0.5);
-    float energy = floor(packed / 16.0) / 15.0;
-    float tail = mod(packed, 16.0) / 15.0;
+    float alpha_byte = floor(fragColor.a * 255.0 + 0.5);
+    float energy = floor(alpha_byte / 16.0) / 15.0;
+    float tail = mod(alpha_byte, 16.0) / 15.0;
 
     vec3 base = fragColor.rgb;
     float body_alpha = 1.0 - smoothstep(1.0 - edge, 1.0, d);

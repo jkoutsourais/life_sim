@@ -104,9 +104,12 @@ if (LIFE_SIM_BUILD_APP)
         src/app/toolbar.cpp)
     target_link_libraries(life_sim PRIVATE life_sim_core life_sim_inspect life_sim_look raylib imgui_rl)
 
-    # shaders etc. live in backend/assets; copy them next to the exe on every build
-    add_custom_command(TARGET life_sim POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:life_sim>/assets)
+    # shaders etc. live in backend/assets; copied next to the exe on EVERY build (its own
+    # target, so editing only a shader still updates the copy — a POST_BUILD step wouldn't)
+    add_custom_target(life_sim_assets ALL
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:life_sim>/assets
+        COMMENT "Copying assets")
+    add_dependencies(life_sim life_sim_assets)
 endif()
 
 # --- tests ---

@@ -4,6 +4,8 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <regex>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -254,5 +256,24 @@ TEST(Assets, AllShadersExist) {
         const std::string src((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
         EXPECT_NE(src.find("#version 330"), std::string::npos) << name;
         EXPECT_NE(src.find("void main"), std::string::npos) << name;
+    }
+}
+
+// GLSL reserves words that are fine in C++ ("packed" broke cell.fs once). CI has no GPU to
+// compile shaders, so at least make sure no variable is declared with a reserved name.
+TEST(Assets, ShadersAvoidReservedWords) {
+    const std::set<std::string> reserved = {
+        "common", "partition", "active", "asm", "class", "union", "enum", "typedef", "template",
+        "this", "packed", "resource", "goto", "inline", "noinline", "public", "static", "extern",
+        "external", "interface", "long", "short", "double", "half", "fixed", "unsigned", "superp",
+        "input", "output", "filter", "sizeof", "cast", "namespace", "using", "sample", "precise",
+    };
+    const std::regex declaration(R"(\b(?:float|int|bool|vec[234]|ivec[234]|mat[234])\s+([A-Za-z_]\w*))");
+    for (const char* name : all_shaders) {
+        std::ifstream f(std::string(LIFE_SIM_ASSET_DIR) + "/shaders/" + name);
+        const std::string src((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        for (std::sregex_iterator it(src.begin(), src.end(), declaration), end; it != end; ++it) {
+            EXPECT_EQ(reserved.count((*it)[1].str()), 0u) << name << " declares reserved word '" << (*it)[1].str() << "'";
+        }
     }
 }
