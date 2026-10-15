@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <cmath>
 #include <set>
 
 #include "rng.h"
@@ -39,4 +40,19 @@ TEST(CellRng, ManyCellsSameTickGetDistinctStreams) {
     std::set<uint64_t> firsts;
     for (uint64_t id = 0; id < 10000; ++id) firsts.insert(CellRng(42, id, 0, RNG_OP_DIVIDE)());
     EXPECT_EQ(firsts.size(), 10000u);
+}
+
+TEST(CellRng, NormalHasZeroMeanUnitVariance) {
+    CellRng r(9, 9, 9, RNG_OP_MUTATE);
+    const int n = 200000;
+    double sum = 0.0, sum2 = 0.0;
+    for (int k = 0; k < n; ++k) {
+        const double v = r.normal();
+        ASSERT_TRUE(std::isfinite(v));
+        sum += v;
+        sum2 += v * v;
+    }
+    const double mean = sum / n;
+    EXPECT_NEAR(mean, 0.0, 0.01);
+    EXPECT_NEAR(sum2 / n - mean * mean, 1.0, 0.02);
 }

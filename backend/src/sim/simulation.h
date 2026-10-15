@@ -21,6 +21,8 @@ class Simulation{
         ForceParams force_params;
         GenomeParams genome_params;
         MetabolismParams metabolism;
+        ReproductionParams reproduction;
+        MutationParams mutation;
         bool paused = false;
         float time_scale = 1.f;
         uint64_t tick = 0;

@@ -14,6 +14,7 @@ BenchResult run_bench(const std::vector<int>& sizes, int warmup_ticks, int measu
 
     for (int cells : sizes) {
         Simulation sim(cells, seed);
+        sim.reproduction.population_cap = 0;   // fixed N: births would blur the per-size timings
         for (int t = 0; t < warmup_ticks; ++t) sim.tick_once();
 
         // per-tick samples, one vector per system

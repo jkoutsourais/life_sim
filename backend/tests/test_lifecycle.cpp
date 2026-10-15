@@ -21,12 +21,12 @@ void expect_all_fields_size(SimState& s, size_t n) {
 
 // --------- FIELD REGISTRY --------- //
 
-// Every member of SimState except next_cell_id is a std::vector, and every
+// Every member of SimState except the two id counters is a std::vector, and every
 // std::vector has the same size regardless of element type. So if a field is added
 // to SimState but forgotten in for_each_field, these sizes stop adding up.
 TEST(FieldRegistry, EveryPerCellVectorIsRegistered) {
     SimState s;
-    const size_t vectors_in_struct = (sizeof(SimState) - sizeof(uint64_t)) / sizeof(std::vector<float>);
+    const size_t vectors_in_struct = (sizeof(SimState) - 2 * sizeof(uint64_t)) / sizeof(std::vector<float>);
     EXPECT_EQ(registered_field_count(s), vectors_in_struct)
         << "a SimState field is missing from for_each_field (sim_state.h)";
 }
@@ -69,7 +69,7 @@ TEST(Upkeep, MarksStarvedCellsDeadWithoutRemovingThem) {
     add_test_cell(s, 0.f, 0.f, make_blank_genome(), 0.05f);
     add_test_cell(s, 0.f, 0.f, make_blank_genome(), 1.f);
 
-    apply_energy_upkeep(s, 0.1f);
+    apply_energy_upkeep(s, 0.1f, MetabolismParams{}, 1.f / 60.f);
     expect_all_fields_size(s, 2);
     EXPECT_EQ(s.alive[0], 0);
     EXPECT_EQ(s.alive[1], 1);

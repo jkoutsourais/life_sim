@@ -15,6 +15,7 @@ struct SimState {
     std::vector<uint64_t> cell_id;
     std::vector<uint64_t> birth_tick;
     uint64_t next_cell_id = 0;
+    uint64_t next_gene_id = max_genome_size;   // founders use ids 0..G-1; mutation hands out the rest
 };
 
 // --------- FIELD REGISTRY --------- //

@@ -149,6 +149,42 @@ void update_cell_light(SimState& state, float sun_intensity, float world_height,
 
 
 
+// Asexual division (roadmap step 3). Only cells alive at the start of the call can
+// divide — daughters are appended past `n` and wait for the next tick. Randomness is
+// per cell (CellRng keyed by parent id + tick), so results don't depend on order.
+void apply_division(SimState& state, const ReproductionParams& r, const MutationParams& mp, uint64_t seed, uint64_t tick, float dt) {
+    const size_t n = state.x.size();
+    for (size_t i = 0; i < n; ++i) {
+        if (state.x.size() >= r.population_cap) break;
+        if (!state.alive[i] || state.energy[i] < r.divide_energy_min) continue;
+
+        CellRng roll(seed, state.cell_id[i], tick, RNG_OP_DIVIDE);
+        if (roll.uniform() >= state.expr[i][DIVIDE]) continue;
+
+        // split energy; the daughter is born fresh (no expression inherited)
+        const float each = (state.energy[i] - r.division_cost) * 0.5f;
+        state.energy[i] = each;
+
+        const size_t d = add_cell(state, tick);   // may reallocate: use indices only from here
+        const float angle = roll.uniform() * 6.28318530718f;
+        state.x[d] = state.x[i] + std::cos(angle) * state.radius[i];
+        state.y[d] = state.y[i] + std::sin(angle) * state.radius[i];
+        state.radius[d] = state.radius[i];
+        state.view_distance[d] = state.view_distance[i];
+        state.r[d] = state.r[i];
+        state.g[d] = state.g[i];
+        state.b[d] = state.b[i];
+        state.energy[d] = each;
+
+        // inherit + mutate
+        Genome genome = state.genome[i];
+        CellRng mutation_rng(seed, state.cell_id[i], tick, RNG_OP_MUTATE);
+        mutate_genome(genome, mutation_rng, mp, dt, state.next_gene_id);
+        set_genome(state, d, genome);
+    }
+}
+
+
 // Light-only photosynthesis (roadmap step 2). Gain scales with how hard the GRN
 // photosynthesizes x this lineage's capacity x the light here; running it costs
 // something even in the dark, so switching it off is a real choice.
@@ -164,11 +200,17 @@ void apply_photosynthesis(SimState& state, const MetabolismParams& m, float dt) 
 
 
 // Marks starved cells dead; remove_dead_cells removes them at the end of the tick.
-void apply_energy_upkeep(SimState& state, float upkeep_rate) {
+// Base upkeep per tick plus a "brain size" cost: every active internal gene and
+// connection costs a little, so a bigger network has to earn its keep.
+void apply_energy_upkeep(SimState& state, float upkeep_rate, const MetabolismParams& m, float dt) {
     const size_t n = state.energy.size();
     if (n == 0) return;
 
     Eigen::Map<Eigen::VectorXf>(state.energy.data(), n).array() -= upkeep_rate;
+    for (size_t i = 0; i < n; ++i) {
+        const CompactGrn& c = state.grn[i];
+        state.energy[i] -= (m.cost_per_internal_gene * c.internal_count + m.cost_per_connection * c.conn_count) * dt;
+    }
 
     for (size_t i = 0; i < n; ++i) {
         if (state.energy[i] < 0) {

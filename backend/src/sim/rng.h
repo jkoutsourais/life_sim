@@ -1,4 +1,6 @@
 #pragma once
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <limits>
 
@@ -36,4 +38,12 @@ struct CellRng {
     // [0, 1) with 24 bits of mantissa — defined here (not std::uniform_real_distribution)
     // so the same seed gives the same numbers on every compiler/standard library.
     float uniform() { return static_cast<float>((*this)() >> 40) * (1.f / 16777216.f); }
+
+    // Standard normal via Box-Muller, built on uniform() for the same cross-compiler
+    // reproducibility (std::normal_distribution differs between standard libraries).
+    float normal() {
+        const float u1 = std::max(uniform(), 1e-7f);   // avoid log(0)
+        const float u2 = uniform();
+        return std::sqrt(-2.f * std::log(u1)) * std::cos(6.28318530718f * u2);
+    }
 };

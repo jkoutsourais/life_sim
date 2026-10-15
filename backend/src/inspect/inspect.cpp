@@ -85,11 +85,11 @@ std::string gene_description(int slot) {
         case MOTILITY_Y_NEG:
             return "Output. Pushes the cell up toward the surface and the light. Works against motility_y+.";
         case PHOTOSYNTHESIS:
-            return "Output. Will set how hard the cell turns light into energy (step 2). "
-                   "Computed now, but nothing reads it yet.";
+            return "Output. How hard the cell photosynthesizes: energy gained = rate x this x the cell's "
+                   "capacity x light. Keeping it on costs a little even in the dark.";
         case DIVIDE:
-            return "Output. Will be the per-tick chance of dividing when energy allows (step 3). "
-                   "Computed now, but nothing reads it yet.";
+            return "Output. Per-tick chance of dividing once energy is at least 0.6. The daughter gets "
+                   "half the energy (minus a cost) and a mutated copy of the genome.";
         case MATE:
             return "Output. Will be the willingness to reproduce sexually with a touching partner (step 5). "
                    "Not wired yet.";

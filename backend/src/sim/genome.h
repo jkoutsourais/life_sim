@@ -86,7 +86,9 @@ static_assert(max_genome_size <= 64, "node_mask is a uint64_t");
 
 struct CompactGrn {
     uint64_t node_mask;                          // bit g set = gene g active
-    int edge_count;
+    int edge_count;                              // edges stored below (<= max_compact_edges)
+    int conn_count;                              // all active connections, even past the cap (brain cost)
+    int internal_count;                          // active free-internal genes (brain cost)
     bool overflow;
     float photo_capacity;
     std::array<float, max_genome_size> bias;
@@ -105,15 +107,17 @@ inline CompactGrn compile_grn(const Genome& g) {
         c.inv_sqrt_fan_in[j] = g.inv_sqrt_fan_in[j];
     }
     c.photo_capacity = g.photo_capacity;
+    for (int j = INTERNAL_START; j < max_genome_size; ++j) c.internal_count += g.node_active[j];
 
     // edges in (to, from) order — a fixed summation order keeps results deterministic
     for (int to = OUTPUT_START; to < max_genome_size; ++to) {
         if (!g.node_active[to]) continue;
         for (int from = 0; from < max_genome_size; ++from) {
             if (!g.conn_active[conn_index(to, from)] || !g.node_active[from]) continue;
+            ++c.conn_count;
             if (c.edge_count == max_compact_edges) {
-                c.overflow = true;
-                return c;
+                c.overflow = true;   // keep counting conn_count, stop storing edges
+                continue;
             }
             c.to[c.edge_count] = static_cast<uint8_t>(to);
             c.from[c.edge_count] = static_cast<uint8_t>(from);

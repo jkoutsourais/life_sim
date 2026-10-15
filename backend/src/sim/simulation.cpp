@@ -46,7 +46,9 @@ void Simulation::tick_once()
     { PROFILE_SYSTEM(prof, SYS_PHYSICS, "update_physics");   // includes movement cost
       update_physics(state, dt, force_params); }
     { PROFILE_SYSTEM(prof, SYS_UPKEEP, "apply_energy_upkeep");   // after physics: one death check sees both costs
-      apply_energy_upkeep(state, upkeep_rate); }
+      apply_energy_upkeep(state, upkeep_rate, metabolism, dt); }
+    { PROFILE_SYSTEM(prof, SYS_DIVIDE, "apply_division");   // after the death check: only the living divide
+      apply_division(state, reproduction, mutation, seed, tick, dt); }
     { PROFILE_SYSTEM(prof, SYS_BOUNDS, "resolve_world_bounds");
       resolve_world_bounds(state, world_height, world_width); }
     { PROFILE_SYSTEM(prof, SYS_REMOVE_DEAD, "remove_dead_cells");

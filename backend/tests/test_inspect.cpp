@@ -94,6 +94,7 @@ TEST(Selection, TwoPinsResolveIndependently) {
 
 TEST(BirthTick, SetAtBirth) {
     Simulation sim(10, 1);
+    sim.reproduction.population_cap = 0;   // founders only: no daughters born mid-test
     for (int t = 0; t < 5; ++t) sim.tick_once();
     for (uint64_t b : sim.state.birth_tick) EXPECT_EQ(b, 0u) << "founders are born at tick 0";
 
