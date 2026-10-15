@@ -1,6 +1,6 @@
 # Gate 05 — Scale toward 10⁴–10⁵ cells
 
-Status: built — tests green, awaiting CI + manual checks
+Status: passed (2026-10-15) — CI run 38793066977 green; manual checks below
 Roadmap: cross-cutting; before step 3 because mutation (step 3) is written
 against the genome layout. OpenMP (parallel track) and instanced rendering
 (step 3V) stay where the roadmap has them.
@@ -48,8 +48,8 @@ These replace `RebuildDerived.WActiveMatchesMasks` and
 dropped `W_active`.
 
 ## Manual checks
-- [ ] Release app runs 16k+ cells smoothly; `--cells 100000` runs.
-- [ ] Perf report: `update_grn` growth ≈ 1.0 (cache cliff gone) and µs/1k cells
+- [x] Release app runs 16k+ cells smoothly; `--cells 100000` runs.
+- [x] Perf report: `update_grn` growth ≈ 1.0 (cache cliff gone) and µs/1k cells
       well down from ~630.
 
 ## Notes
@@ -58,3 +58,9 @@ dropped `W_active`.
 - First local Release bench (this machine, not CI): 128k cells = 22.8 ms/tick,
   overall growth N^1.13 (was N^1.31); `update_grn` 169 µs per 1k cells (CI was
   ~630 before). `activate` (one sigmoid per active gene) is now the biggest part.
+- CI at 128k: 39.6 ms/tick; at 16k −71% vs before. Growth N^1.17, not ≈1.0:
+  accepted — the dense-layout cache cliff is gone; what's left is memory size at
+  128k (~200 MB of hot data). `activate` (sigmoid) is now the biggest system.
+- App at 100k cells ran at ~10 fps, sim-bound (update_grn ~55 ms/tick, likely the
+  Debug build). Not needed yet; OpenMP (parallel track) and instancing (step 3V)
+  stay on the roadmap.

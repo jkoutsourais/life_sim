@@ -66,8 +66,9 @@ Done:
 - [Gate 02 — cell inspector](docs/gates/02-inspector.md): click to inspect, live GRN graph, regulators, history, heatmap, compare (passed)
 - [Gate 03 — movement cost](docs/gates/03-motility-cost.md): thrust costs energy; app opens maximized (passed)
 - [Gate 04 — light makes energy](docs/gates/04-photosynthesis.md): roadmap step 2, photosynthesis with heritable capacity (passed)
+- [Gate 05 — scale](docs/gates/05-scale.md): hybrid genome (hot compact GRN), release preset, perf report to 128k cells (passed)
 
-Next: scaling toward 10⁴–10⁵ cells, then step 3 (division + mutation).
+Next: step 3 (division + mutation).
 
 ## Editor / IntelliSense
 
