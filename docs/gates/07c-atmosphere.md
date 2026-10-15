@@ -1,6 +1,6 @@
 # Gate 07c — Atmosphere: trails, tails, light rays, particles, bloom (step 3V, part 3)
 
-Status: built — tests green, awaiting manual checks
+Status: manual checks passed — closes when CI is green after push
 Roadmap: step 3V items 6–8. Last part of the visual pass.
 
 ## Addition
@@ -42,12 +42,13 @@ Roadmap: step 3V items 6–8. Last part of the visual pass.
 | `Assets.AllShadersExist` | every shader the renderer loads exists with `#version 330` |
 
 ## Manual checks
-- [ ] Trails and tails show which way cells are going at a glance.
-- [ ] Light rays + particles make it read as water; noon vs night clearly different.
-- [ ] Bloom/vignette look good, not overpowering; each checkbox toggles its effect.
-- [ ] 50k cells with everything on still holds ≥ 30 fps; profiler shows each effect's cost.
+- [x] Trails and tails show which way cells are going at a glance.
+- [x] Light rays + particles make it read as water; noon vs night clearly different.
+- [x] Bloom/vignette look good, not overpowering; each checkbox toggles its effect.
+- [x] 50k cells with everything on still holds ≥ 30 fps; profiler shows each effect's cost.
 
 ## Notes
 - Bloom built, then removed at the user's request (post pass keeps only the vignette).
 - Trails/bloom need render textures: resize them with the window.
 - Effects are renderer-only — nothing touches the sim.
+- Manual: 50k cells at 60 fps with all effects on.
