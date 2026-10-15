@@ -23,6 +23,18 @@ inline int choose_pin(bool shift_held, bool inspect_taken) {
     return (shift_held && inspect_taken) ? 1 : 0;
 }
 
+// E is a single "back out" key: close the focused panel, else the compare panel, else
+// the inspect panel; with nothing left open, drop back to the Select tool.
+enum class EscapeAction { CloseInspect, CloseCompare, SelectTool };
+
+inline EscapeAction escape_action(int focused_pin, bool inspect_open, bool compare_open) {
+    if (focused_pin == 0 && inspect_open) return EscapeAction::CloseInspect;
+    if (focused_pin == 1 && compare_open) return EscapeAction::CloseCompare;
+    if (compare_open) return EscapeAction::CloseCompare;
+    if (inspect_open) return EscapeAction::CloseInspect;
+    return EscapeAction::SelectTool;
+}
+
 inline uint64_t age_ticks(const SimState& state, size_t index, uint64_t tick) {
     return tick - state.birth_tick[index];
 }

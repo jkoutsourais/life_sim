@@ -24,4 +24,5 @@ struct FrameHistory {
     }
 };
 
-void draw_profiler_panel(const TickProfile& profile, const FrameHistory& history, int ticks_this_frame);
+// Returns the bar's on-screen height so other bottom-docked UI can sit above it.
+float draw_profiler_panel(const TickProfile& profile, const FrameHistory& history, int ticks_this_frame);

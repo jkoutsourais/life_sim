@@ -11,6 +11,7 @@ struct InspectorState {
     std::array<GeneHistory, 2> history;
     std::array<int, 2> focus_gene = { MOTILITY_X, MOTILITY_X };
     bool follow = false;   // camera tracks the primary cell
+    int focused_pin = -1;  // which panel had keyboard focus last frame (-1 = none); feeds the E ladder
 };
 
 // Left click in the world at (wx, wy). compare = shift held -> second pin.

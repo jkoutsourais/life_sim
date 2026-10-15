@@ -7,6 +7,7 @@
 #include "renderer.h"
 #include "profiler_panel.h"
 #include "inspector_panel.h"
+#include "toolbar.h"
 #include "rlImGui.h"
 #include "imgui.h"
 
@@ -31,6 +32,9 @@ int main(int argc, char** argv) {
     int ticks_this_frame = 0;
     FrameHistory frame_history;
     InspectorState inspector;
+    Tool tool = Tool::Select;
+    float profiler_bar_height = 0.f;
+    bool crosshair_shown = false;
     const auto after_tick = [&] { inspector_after_tick(inspector, sim.state, sim.tick); };
 
     renderer.reset_camera(sim.world_width, sim.world_height);
@@ -65,9 +69,27 @@ int main(int argc, char** argv) {
 
         renderer.update_camera(sim.world_width, sim.world_height);
 
-        // --------- INSPECTOR INPUT --------- //
-        // click = inspect, shift+click = compare, click empty water = clear
-        if (!ImGui::GetIO().WantCaptureMouse && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        // --------- TOOLS + INSPECTOR INPUT --------- //
+        const ImGuiIO& io = ImGui::GetIO();
+        if (!io.WantTextInput) {
+            if (IsKeyPressed(KEY_V)) tool = Tool::Select;
+            if (IsKeyPressed(KEY_I)) tool = Tool::Inspect;
+            if (IsKeyPressed(KEY_E)) {
+                switch (escape_action(inspector.focused_pin, inspector.pins[0].id.has_value(), inspector.pins[1].id.has_value())) {
+                    case EscapeAction::CloseInspect: inspector.pins[0].clear(); inspector.follow = false; break;
+                    case EscapeAction::CloseCompare: inspector.pins[1].clear(); break;
+                    case EscapeAction::SelectTool:   tool = Tool::Select; break;
+                }
+            }
+        }
+        // crosshair over the world while inspecting; hand the cursor back to ImGui over panels
+        const bool want_crosshair = tool == Tool::Inspect && !io.WantCaptureMouse;
+        if (want_crosshair != crosshair_shown) {
+            SetMouseCursor(want_crosshair ? MOUSE_CURSOR_CROSSHAIR : MOUSE_CURSOR_DEFAULT);
+            crosshair_shown = want_crosshair;
+        }
+        // inspect tool: click = inspect, shift+click = add (max 2), click empty water = clear
+        if (tool == Tool::Inspect && !io.WantCaptureMouse && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             const Vector2 world = GetScreenToWorld2D(GetMousePosition(), renderer.camera());
             const bool compare = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
             inspector_click(inspector, sim.state, sim.tick, world.x, world.y, compare);
@@ -103,10 +125,11 @@ int main(int argc, char** argv) {
             ImGui::BeginDisabled(fast_forward);
             ImGui::SliderFloat("time scale", &sim.time_scale, 0.f, 100.f);
             ImGui::EndDisabled();
-            ImGui::TextDisabled("click: inspect   shift+click: add (max 2)   E: close panel");
+            ImGui::TextDisabled("I: inspect tool   V: select tool   E: back out");
             ImGui::End();
             draw_inspector_panels(inspector, sim);
-            draw_profiler_panel(sim.profile, frame_history, ticks_this_frame);
+            profiler_bar_height = draw_profiler_panel(sim.profile, frame_history, ticks_this_frame);
+            draw_toolbar(tool, profiler_bar_height);
             rlImGuiEnd();
             frame_times.ui_ms = ms_since(start);
         }

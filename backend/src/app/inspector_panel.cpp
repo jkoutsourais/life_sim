@@ -399,6 +399,7 @@ void draw_inspector_world(const InspectorState& insp, const SimState& state) {
 void draw_inspector_panels(InspectorState& insp, const Simulation& sim) {
     const ImVec2 display = ImGui::GetIO().DisplaySize;
     const float panel_w = 420.f;
+    insp.focused_pin = -1;
 
     for (int k = 0; k < 2; ++k) {
         Selection& pin = insp.pins[k];
@@ -415,11 +416,7 @@ void draw_inspector_panels(InspectorState& insp, const Simulation& sim) {
         ImGui::PushStyleColor(ImGuiCol_TitleBgActive, with_alpha(pin_ui_color[k], 0.45f));
         const bool visible = ImGui::Begin(title, &open);
         ImGui::PopStyleColor();
-        // E closes the focused panel
-        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput &&
-            ImGui::IsKeyPressed(ImGuiKey_E, false)) {
-            open = false;
-        }
+        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)) insp.focused_pin = k;
         if (!open) {
             pin.clear();
             if (k == 0) insp.follow = false;

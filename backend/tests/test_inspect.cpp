@@ -240,3 +240,20 @@ TEST(PinRules, ShiftClickFillsInspectThenCompare) {
     EXPECT_EQ(choose_pin(true, false), 0) << "nothing inspected yet: shift+click starts there";
     EXPECT_EQ(choose_pin(true, true), 1) << "then adds the second cell for comparison";
 }
+
+// --------- E: BACK-OUT LADDER --------- //
+
+TEST(EscapeLadder, ClosesFocusedPanelFirst) {
+    EXPECT_EQ(escape_action(0, true, true), EscapeAction::CloseInspect);
+    EXPECT_EQ(escape_action(1, true, true), EscapeAction::CloseCompare);
+}
+
+TEST(EscapeLadder, ThenCompareThenInspect) {
+    EXPECT_EQ(escape_action(-1, true, true), EscapeAction::CloseCompare);
+    EXPECT_EQ(escape_action(-1, true, false), EscapeAction::CloseInspect);
+    EXPECT_EQ(escape_action(-1, false, true), EscapeAction::CloseCompare);
+}
+
+TEST(EscapeLadder, NoPanelsLeftDropsToSelect) {
+    EXPECT_EQ(escape_action(-1, false, false), EscapeAction::SelectTool);
+}

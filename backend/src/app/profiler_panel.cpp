@@ -81,7 +81,7 @@ const char* short_name(int s) {
 }
 
 
-void draw_profiler_panel(const TickProfile& profile, const FrameHistory& history, int ticks_this_frame) {
+float draw_profiler_panel(const TickProfile& profile, const FrameHistory& history, int ticks_this_frame) {
     // --------- TASK BAR --------- //
     // Full width, pinned to the bottom edge, growing upward when expanded. Starts collapsed
     // every launch; the title bar doubles as a one-line summary.
@@ -96,8 +96,9 @@ void draw_profiler_panel(const TickProfile& profile, const FrameHistory& history
 
     const ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings;
     if (!ImGui::Begin(title, nullptr, window_flags)) {
+        const float height = ImGui::GetWindowHeight();
         ImGui::End();
-        return;
+        return height;
     }
 
     // --------- FRAME --------- //
@@ -146,5 +147,7 @@ void draw_profiler_panel(const TickProfile& profile, const FrameHistory& history
         ImGui::EndTable();
     }
 
+    const float height = ImGui::GetWindowHeight();
     ImGui::End();
+    return height;
 }
