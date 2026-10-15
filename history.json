@@ -1,0 +1,32 @@
+[
+ {
+  "commit": "57704b1",
+  "largest_cells": 16000,
+  "tick_us_largest": 10139.3,
+  "tick_exponent": 1.31029,
+  "exponents": {
+   "update_cell_light": 0.972948,
+   "update_grn": 1.31358,
+   "update_grn:sense": 1.37805,
+   "update_grn:weighted_sum": 1.36597,
+   "update_grn:activate": 1.22339,
+   "update_grn:swap": 1.01103,
+   "apply_energy_upkeep": 1.00247,
+   "update_physics": 1.2089,
+   "resolve_world_bounds": 1.16115,
+   "remove_dead_cells": 1.02861
+  },
+  "largest_us": {
+   "update_cell_light": 4.468,
+   "update_grn": 10006.8,
+   "update_grn:sense": 41.167,
+   "update_grn:weighted_sum": 7348.53,
+   "update_grn:activate": 2360.35,
+   "update_grn:swap": 244.862,
+   "apply_energy_upkeep": 12.759,
+   "update_physics": 68.3575,
+   "resolve_world_bounds": 41.3465,
+   "remove_dead_cells": 7.2835
+  }
+ }
+]
