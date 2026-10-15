@@ -1,6 +1,6 @@
 # Gate 01 — Profiling (in-app panel + Tracy)
 
-Status: agreed — ready to build
+Status: passed (2026-10-15) — suite green locally + CI run 38666121120
 Roadmap: cross-cutting; lands before Gate 02 so the inspector's cost is measurable
 
 ## Addition
@@ -55,11 +55,11 @@ adding one line.
 | *(CI)* app job builds with `LIFE_SIM_TRACY=ON` | Tracy integration compiles on Windows |
 
 ## Manual checks
-- [ ] Panel shows every system with plausible numbers; `update_grn` dominates.
-- [ ] Fast-forward: ticks/frame and sim share rise; frame stays near budget.
+- [x] Panel shows every system with plausible numbers; `update_grn` dominates.
+- [x] Fast-forward: ticks/frame and sim share rise; frame stays near budget.
 - [x] Tracy GUI connects to the running app; one zone per system per tick,
       frames marked; render/UI zones visible.
-- [ ] With Tracy GUI disconnected, no measurable frame-time change.
+- [x] With Tracy GUI disconnected, no measurable frame-time change.
 
 ## Notes
 - First thing the numbers will likely show: `update_grn` is O(N·G²) because it
