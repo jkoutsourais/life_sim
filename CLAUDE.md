@@ -7,6 +7,9 @@
   tradeoffs and a recommendation. Explain fully but concisely.
 - The user writes most code themselves; implement only when asked.
 - `backend/src/sim` must never include raylib/ImGui (invariant #10 in ROADMAP §4).
+  `backend/bench` links only the sim core too.
+- New timed systems go in `ProfileSystem` (`profile.h`) and get a
+  `PROFILE_SYSTEM` block; sub-parts name their parent and sit right after it.
 - Any new per-cell field in `SimState` must also go in `for_each_field`
   (`sim_state.h`); `FieldRegistry.EveryPerCellVectorIsRegistered` enforces it.
 - A pre-push hook (`.githooks/pre-push`, enabled via `core.hooksPath`) blocks

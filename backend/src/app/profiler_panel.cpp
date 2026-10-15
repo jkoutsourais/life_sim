@@ -78,15 +78,6 @@ const char* short_name(int s) {
     return colon ? colon + 1 : name;
 }
 
-// Top-level system that took the biggest share of the tick (for the collapsed title bar).
-int top_system(const TickProfile& profile) {
-    int top = 0;
-    for (int s = 0; s < SYS_COUNT; ++s) {
-        if (profile_system_parent(s) == -1 && profile.avg_ms[s] > profile.avg_ms[top]) top = s;
-    }
-    return top;
-}
-
 }
 
 
@@ -99,11 +90,9 @@ void draw_profiler_panel(const TickProfile& profile, const FrameHistory& history
     ImGui::SetNextWindowSize(ImVec2(display.x, 0.f), ImGuiCond_Always);   // 0 height = fit contents
     ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
 
-    const int top = top_system(profile);
-    const double top_share = profile.avg_tick_ms > 0.0 ? 100.0 * profile.avg_ms[top] / profile.avg_tick_ms : 0.0;
     char title[160];
-    std::snprintf(title, sizeof(title), "profiler   |   tick %.3f ms   |   %d ticks/frame   |   %zu cells   |   top: %s %.0f%%###profiler",
-                  profile.avg_tick_ms, ticks_this_frame, profile.cell_count, profile_system_name(top), top_share);
+    std::snprintf(title, sizeof(title), "profiler   |   tick %.3f ms   |   %d ticks/frame   |   %zu cells###profiler",
+                  profile.avg_tick_ms, ticks_this_frame, profile.cell_count);
 
     const ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings;
     if (!ImGui::Begin(title, nullptr, window_flags)) {

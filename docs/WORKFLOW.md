@@ -53,10 +53,11 @@ docs/
 .github/workflows/   CI: build + test on Linux and Windows
 .githooks/           pre-push gate (build + full suite)
 backend/
-  CMakeLists.txt     life_sim_core (lib), life_sim (app), tests
+  CMakeLists.txt     life_sim_core (lib), life_sim (app), life_sim_bench, tests
   src/sim/           the simulation — no graphics, no raylib
   src/app/           raylib/ImGui dev app; reads sim state, never writes it
   tests/             GoogleTest suite, one file per area
+  bench/             life_sim_bench: headless timings + growth exponents -> JSON
 ```
 
 `src/sim` is built as its own library precisely so tests and CI never need a
@@ -71,6 +72,7 @@ cmake --preset default          :: configure (once, or after CMakeLists changes)
 cmake --build --preset default  :: build app + tests
 ctest --preset default          :: run the suite
 build\life_sim.exe              :: run the app
+build\life_sim_bench.exe        :: timings + growth exponents (meaningful in Release only)
 ```
 
 ## Test conventions
