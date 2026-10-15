@@ -74,8 +74,9 @@ Done:
 - [Gate 06 — division + mutation](docs/gates/06-division-mutation.md): roadmap step 3 — evolution runs; phototaxis emerges (passed)
 - [Gate 07a — lineage colour](docs/gates/07a-lineage-colour.md): hue families, colour-by lenses (C), day-tinted water (passed)
 - [Gate 07b — cell rendering](docs/gates/07b-cell-rendering.md): batched quads + cell shader, ~40 fps at 100k cells (passed)
+- [Gate 07c — atmosphere](docs/gates/07c-atmosphere.md): tails, trails, light rays, particles, vignette — step 3V complete (passed)
 
-Next: step 3V (visual pass: lineage colour, shaders, instancing), then step 4 (cells occupy space).
+Next: step 4 (cells occupy space: spatial hash, soft repulsion, crowding sense; retires the population cap).
 
 ## Editor / IntelliSense
 

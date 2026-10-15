@@ -1,6 +1,6 @@
 # Gate 07c — Atmosphere: trails, tails, light rays, particles, bloom (step 3V, part 3)
 
-Status: manual checks passed — closes when CI is green after push
+Status: passed (2026-10-15) — CI run 38816747821 green, manual checks confirmed
 Roadmap: step 3V items 6–8. Last part of the visual pass.
 
 ## Addition
