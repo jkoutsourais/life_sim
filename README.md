@@ -1,21 +1,21 @@
-### life_sim perf — `5d68012`
+### life_sim perf — `8d9b0bb`
 
-tick @ 128000 cells: **41.34 ms** · growth **N^1.17** · vs previous -1%
+tick @ 128000 cells: **39.70 ms** · growth **N^1.16** · vs previous -4%
 
 | system | 1000 cells | 4000 cells | 16000 cells | 64000 cells | 128000 cells | µs / 1k cells | growth | Δ vs prev |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| update_cell_light | 0.3 | 1.1 | 4.4 | 18.6 | 38.4 | 0.3 | 1.00 | -3% |
-| update_grn | 150 | 600 | 4012 | 18807 | 37864 | 295.8 | 1.17 | -2% |
-| ↳ sense | 0.9 | 6.8 | 39.9 | 223 | 541 | 4.2 | 1.30 | +7% |
-| ↳ weighted_sum | 51.6 | 210 | 1456 | 5809 | 11776 | 92.0 | 1.14 | -3% |
-| ↳ activate | 81.9 | 318 | 2254 | 11766 | 23544 | 183.9 | 1.20 | -1% |
-| ↳ swap | 14.7 | 59.2 | 243 | 994 | 1990 | 15.5 | 1.01 | -0% |
-| apply_photosynthesis | 2.4 | 10.8 | 66.4 | 526 | 1174 | 9.2 | 1.31 | +3% |
-| update_physics | 4.0 | 15.8 | 72.0 | 482 | 999 | 7.8 | 1.16 | -2% |
-| apply_energy_upkeep | 2.2 | 13.6 | 45.4 | 399 | 809 | 6.3 | 1.21 | -6% |
-| apply_division | 0.0 | 0.0 | 0.2 | 0.2 | 0.4 | 0.0 | 0.52 | +127% |
-| resolve_world_bounds | 1.8 | 7.5 | 38.7 | 192 | 385 | 3.0 | 1.12 | -2% |
-| remove_dead_cells | 0.4 | 1.4 | 6.4 | 24.5 | 48.0 | 0.4 | 0.99 | -4% |
+| update_cell_light | 0.3 | 1.1 | 4.3 | 18.2 | 36.9 | 0.3 | 0.99 | -4% |
+| update_grn | 147 | 590 | 2561 | 18010 | 36720 | 286.9 | 1.16 | -3% |
+| ↳ sense | 0.9 | 6.8 | 35.5 | 187 | 415 | 3.2 | 1.25 | -23% |
+| ↳ weighted_sum | 51.1 | 204 | 972 | 5668 | 11518 | 90.0 | 1.13 | -2% |
+| ↳ activate | 79.4 | 310 | 1297 | 11145 | 22820 | 178.3 | 1.19 | -3% |
+| ↳ swap | 14.9 | 59.5 | 239 | 994 | 1972 | 15.4 | 1.01 | -1% |
+| apply_photosynthesis | 1.7 | 11.7 | 52.0 | 292 | 806 | 6.3 | 1.24 | -31% |
+| update_physics | 4.0 | 15.7 | 66.3 | 391 | 909 | 7.1 | 1.12 | -9% |
+| apply_energy_upkeep | 2.2 | 14.7 | 40.7 | 362 | 744 | 5.8 | 1.19 | -8% |
+| apply_division | 0.0 | 0.0 | 0.1 | 0.3 | 0.5 | 0.0 | 0.54 | +4% |
+| resolve_world_bounds | 1.7 | 7.5 | 38.3 | 190 | 387 | 3.0 | 1.13 | +0% |
+| remove_dead_cells | 0.4 | 1.4 | 5.8 | 23.5 | 43.8 | 0.3 | 0.97 | -9% |
 
 Median µs per tick. growth ≈1 linear, ≈2 quadratic. Δ is at the largest size both runs measured; CI timings jitter ±10–20%.
 
