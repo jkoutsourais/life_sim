@@ -1,6 +1,6 @@
 # Gate 07b — Fast cell drawing + cell shader (step 3V, part 2)
 
-Status: defining — decisions and tests below are proposed, not yet agreed
+Status: agreed — building
 Roadmap: step 3V items 4–5
 
 ## Addition
@@ -14,7 +14,7 @@ Roadmap: step 3V items 4–5
    pulsing gently with energy. Tiny on screen (< ~3 px) → plain disc, no detail.
 3. A toggle to fall back to plain circles (debugging, comparison).
 
-## Decisions (open)
+## Decisions (agreed: all recommended options)
 1. **How to batch**
    (a) **textured quads through raylib's batch + one shader** ← recommended:
    little code, works with what raylib already does, fast enough for 10⁵.
@@ -25,7 +25,7 @@ Roadmap: step 3V items 4–5
 3. **Look details** — membrane ~12% of radius, nucleus ~25%, pulse ±8%
    brightness over ~2 s. All constants in one place to tweak by eye.
 
-## Gate tests (proposed)
+## Gate tests (agreed)
 | Test | Proves |
 |------|--------|
 | `CellQuads.OneQuadPerCell` | quad builder emits 4 vertices per cell, in order |
