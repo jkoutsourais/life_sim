@@ -50,7 +50,7 @@ adding one line.
 ## Manual checks
 - [ ] Panel shows every system with plausible numbers; `update_grn` dominates.
 - [ ] Fast-forward: ticks/frame and sim share rise; frame stays near budget.
-- [ ] Tracy GUI connects to the running app; one zone per system per tick,
+- [x] Tracy GUI connects to the running app; one zone per system per tick,
       frames marked; render/UI zones visible.
 - [ ] With Tracy GUI disconnected, no measurable frame-time change.
 

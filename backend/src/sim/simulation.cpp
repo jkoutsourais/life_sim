@@ -24,6 +24,11 @@ void Simulation::step(float& sim_accumulator)
 
 void Simulation::tick_once()
 {
+    LIFE_SIM_ZONE("tick");
+    const ProfileClock::time_point tick_start = ProfileClock::now();
+    TickProfile* prof = profiling ? &profile : nullptr;
+    if (prof) prof->begin_tick();
+
     float t = static_cast<float>(tick) * dt;
 
     const float raw_sun = std::sin((2.f * 3.14159265f * t) / day_period);
@@ -31,12 +36,19 @@ void Simulation::tick_once()
         + (1.f - min_sun_intensity) * std::max(0.f, raw_sun);
 
 
-    update_cell_light(state, sun_intensity, world_height, min_depth_light);
-    update_grn(state, world_height, dt);
-    apply_energy_upkeep(state, upkeep_rate);
-    update_physics(state, dt, force_params);
-    resolve_world_bounds(state, world_height, world_width);
-    remove_dead_cells(state);
+    { PROFILE_SYSTEM(prof, SYS_LIGHT, "update_cell_light");
+      update_cell_light(state, sun_intensity, world_height, min_depth_light); }
+    { PROFILE_SYSTEM(prof, SYS_GRN, "update_grn");
+      update_grn(state, world_height, dt); }
+    { PROFILE_SYSTEM(prof, SYS_UPKEEP, "apply_energy_upkeep");
+      apply_energy_upkeep(state, upkeep_rate); }
+    { PROFILE_SYSTEM(prof, SYS_PHYSICS, "update_physics");
+      update_physics(state, dt, force_params); }
+    { PROFILE_SYSTEM(prof, SYS_BOUNDS, "resolve_world_bounds");
+      resolve_world_bounds(state, world_height, world_width); }
+    { PROFILE_SYSTEM(prof, SYS_REMOVE_DEAD, "remove_dead_cells");
+      remove_dead_cells(state); }
 
+    if (prof) prof->end_tick(ms_since(tick_start), state.x.size());
     ++tick;
 }

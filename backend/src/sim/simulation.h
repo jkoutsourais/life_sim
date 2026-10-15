@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <random>
 
+#include "profile.h"
 #include "sim_state.h"
 #include "systems.h"
 
@@ -26,6 +27,8 @@ class Simulation{
         float sun_intensity = 0;
         float min_depth_light = 0.2f;
         float min_sun_intensity = 0.5f;
+        bool profiling = true;   // in-app timings; Tracy zones are controlled at build time
+        TickProfile profile;     // written by tick_once, read by the panel — never by the sim
 
 
         explicit Simulation(int cell_count, uint32_t seed);

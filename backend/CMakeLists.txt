@@ -7,6 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(LIFE_SIM_BUILD_APP   "Build the raylib/ImGui dev app" ON)
 option(LIFE_SIM_BUILD_TESTS "Build the test suite"           ON)
+option(LIFE_SIM_TRACY       "Instrument with Tracy (on-demand: ~free until the viewer connects)" ON)
 
 include(FetchContent)
 
@@ -26,6 +27,20 @@ add_library(life_sim_core STATIC
     src/sim/systems.cpp)
 target_include_directories(life_sim_core PUBLIC src/sim)
 target_link_libraries(life_sim_core PUBLIC Eigen3::Eigen)
+
+# --- Tracy profiler client (viewer: tracy-profiler.exe from the SAME release tag) ---
+if (LIFE_SIM_TRACY)
+    FetchContent_Declare(tracy
+        GIT_REPOSITORY https://github.com/wolfpld/tracy.git
+        GIT_TAG        v0.11.1
+        GIT_SHALLOW    TRUE)
+    set(TRACY_ENABLE    ON CACHE BOOL "" FORCE)
+    set(TRACY_ON_DEMAND ON CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(tracy)
+
+    target_link_libraries(life_sim_core PUBLIC Tracy::TracyClient)
+    target_compile_definitions(life_sim_core PUBLIC LIFE_SIM_TRACY)
+endif()
 
 # --- the dev app ---
 if (LIFE_SIM_BUILD_APP)

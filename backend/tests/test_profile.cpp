@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "profile.h"
+#include "simulation.h"
 
 // --------- PER-TICK BOOKKEEPING --------- //
 
@@ -65,4 +66,41 @@ TEST(TickProfile, PerThousandCellsNormalisation) {
     p.record(SYS_GRN, 2.0);
     p.end_tick(2.0, 0);
     EXPECT_DOUBLE_EQ(p.us_per_1k_cells(SYS_GRN), 0.0) << "no cells -> no division by zero";
+}
+
+// --------- WIRED INTO THE TICK --------- //
+
+TEST(TickProfile, RecordsEverySystemEachTick) {
+    Simulation sim(50, 1);
+    sim.tick_once();
+    EXPECT_TRUE(sim.profile.all_recorded()) << "a system in tick_once isn't wrapped in PROFILE_SYSTEM";
+    EXPECT_EQ(sim.profile.ticks_recorded, 1u);
+    EXPECT_EQ(sim.profile.cell_count, sim.state.x.size());
+}
+
+TEST(TickProfile, SystemTimesSumToAtMostTickTotal) {
+    Simulation sim(200, 1);
+    for (int t = 0; t < 20; ++t) {
+        sim.tick_once();
+        double sum = 0.0;
+        for (double ms : sim.profile.last_ms) sum += ms;
+        ASSERT_GT(sim.profile.last_tick_ms, 0.0);
+        ASSERT_LE(sum, sim.profile.last_tick_ms);
+    }
+}
+
+TEST(Profiling, DoesNotChangeSimResults) {
+    Simulation on(100, 3);
+    Simulation off(100, 3);
+    off.profiling = false;
+    for (int t = 0; t < 300; ++t) {
+        on.tick_once();
+        off.tick_once();
+    }
+    EXPECT_EQ(off.profile.ticks_recorded, 0u) << "profiling off records nothing";
+    EXPECT_EQ(on.state.cell_id, off.state.cell_id);
+    EXPECT_EQ(on.state.x, off.state.x);
+    EXPECT_EQ(on.state.y, off.state.y);
+    EXPECT_EQ(on.state.energy, off.state.energy);
+    EXPECT_EQ(on.state.expr, off.state.expr);
 }

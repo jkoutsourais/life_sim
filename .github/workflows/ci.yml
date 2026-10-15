@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Configure
-        run: cmake -S backend -B backend/build-ci -DCMAKE_BUILD_TYPE=Release -DLIFE_SIM_BUILD_APP=OFF
+        run: cmake -S backend -B backend/build-ci -DCMAKE_BUILD_TYPE=Release -DLIFE_SIM_BUILD_APP=OFF -DLIFE_SIM_TRACY=OFF
 
       - name: Build
         run: cmake --build backend/build-ci --config Release --parallel
@@ -26,7 +26,7 @@ jobs:
       - name: Test
         run: ctest --test-dir backend/build-ci -C Release --output-on-failure
 
-  # Make sure the raylib/ImGui dev app still compiles.
+  # Make sure the raylib/ImGui dev app still compiles (with Tracy on, the default).
   app:
     name: app builds (windows)
     runs-on: windows-latest

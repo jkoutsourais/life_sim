@@ -32,21 +32,28 @@ int main() {
 
         // --------- ADVANCE SIM --------- //
         const uint64_t tick_before = sim.tick;
-        if (fast_forward && !sim.paused) {
-            const double start = GetTime();
-            while (GetTime() - start < fast_forward_budget) {
-                sim.tick_once();
+        {
+            LIFE_SIM_ZONE("sim");
+            if (fast_forward && !sim.paused) {
+                const double start = GetTime();
+                while (GetTime() - start < fast_forward_budget) {
+                    sim.tick_once();
+                }
+            } else {
+                sim.step(sim_accumulator);
             }
-        } else {
-            sim.step(sim_accumulator);
         }
         ticks_this_frame = static_cast<int>(sim.tick - tick_before);
 
         renderer.update_camera(sim.world_width, sim.world_height);
 
         BeginDrawing();
-        renderer.render(sim.state, sim.world_width, sim.world_height, sim.min_depth_light, sim.sun_intensity);
+        {
+            LIFE_SIM_ZONE("render");
+            renderer.render(sim.state, sim.world_width, sim.world_height, sim.min_depth_light, sim.sun_intensity);
+        }
         if (show_overlay) {
+            LIFE_SIM_ZONE("ui");
             rlImGuiBegin();
             ImGui::Begin("life_sim");
             ImGui::Text("tick: %llu", sim.tick);
@@ -64,7 +71,7 @@ int main() {
             rlImGuiEnd();
         }
         EndDrawing();
-
+        LIFE_SIM_FRAME_MARK();
 
     }
 

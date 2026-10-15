@@ -1,7 +1,20 @@
 #pragma once
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+
+// --------- TRACY --------- //
+// Built with -DLIFE_SIM_TRACY=ON (default for the app): zones go to the Tracy viewer.
+// Otherwise these compile to nothing.
+#ifdef LIFE_SIM_TRACY
+#include <tracy/Tracy.hpp>
+#define LIFE_SIM_ZONE(name) ZoneScopedN(name)
+#define LIFE_SIM_FRAME_MARK() FrameMark
+#else
+#define LIFE_SIM_ZONE(name)
+#define LIFE_SIM_FRAME_MARK()
+#endif
 
 // --------- PROFILED SYSTEMS --------- //
 // One entry per system timed in Simulation::tick_once. Adding a system = add it here
@@ -78,3 +91,28 @@ struct TickProfile {
         return avg_ms[system] * 1000.0 / (static_cast<double>(cell_count) / 1000.0);
     }
 };
+
+// --------- SCOPE TIMER --------- //
+// Times its own lifetime into a TickProfile. nullptr profile = profiling off.
+using ProfileClock = std::chrono::steady_clock;
+
+inline double ms_since(ProfileClock::time_point start) {
+    return std::chrono::duration<double, std::milli>(ProfileClock::now() - start).count();
+}
+
+struct ProfileScope {
+    TickProfile* profile;
+    int system;
+    ProfileClock::time_point start;
+
+    ProfileScope(TickProfile* p, int s) : profile(p), system(s), start(ProfileClock::now()) {}
+    ~ProfileScope() {
+        if (profile) profile->record(system, ms_since(start));
+    }
+};
+
+// One line per system feeds both the in-app panel and Tracy. Give each its own { }
+// block — Tracy's zone variable can only be declared once per scope.
+#define PROFILE_SYSTEM(profile_ptr, system, name) \
+    LIFE_SIM_ZONE(name);                          \
+    ProfileScope profile_scope_(profile_ptr, system)
