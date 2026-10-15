@@ -1,6 +1,6 @@
 # Gate 02 — Cell inspector
 
-Status: built — tests green, awaiting manual checks
+Status: manual checks passed — closes when CI is green after push
 Roadmap: step 1, "cell inspector" (+ docs/STEP1_BUILD_PLAN.md Phase F)
 
 ## Addition
@@ -65,14 +65,14 @@ instead of vanishing.
 | `Contributions.ExcludeInactiveConnections` | masks respected (D) |
 
 ## Manual checks
-- [ ] Click a cell → panel opens; click empty water → selection clears.
-- [ ] Light input node brightens near the surface / at midday, dims deep / at night, live.
-- [ ] Nodes pulse; slow-`tau` genes visibly lag fast ones in the sparklines.
-- [ ] Hover tooltips show correct values; heatmap matches graph edges.
-- [ ] Highlight + thrust arrow track the cell; camera follow works.
-- [ ] Two pinned cells display side by side.
-- [ ] Selected cell's death shows "died at tick N".
-- [ ] No visible frame-time hit with the inspector open (check against the profiler).
+- [x] Click a cell → panel opens; click empty water → selection clears.
+- [x] Light input node brightens near the surface / at midday, dims deep / at night, live.
+- [x] Nodes pulse; slow-`tau` genes visibly lag fast ones in the sparklines.
+- [x] Hover tooltips show correct values; heatmap matches graph edges.
+- [x] Highlight + thrust arrow track the cell; camera follow works.
+- [x] Two pinned cells display side by side.
+- [x] Selected cell's death shows "died at tick N".
+- [x] No visible frame-time hit with the inspector open (check against the profiler).
 
 ## Notes
 - Adds one sim field (`birth_tick`) — goes through `for_each_field`.
