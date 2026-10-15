@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+# Speed: Ninja everywhere + ccache, so compiled objects (dependencies included) are
+# reused across runs. Windows uses MSVC via msvc-dev-cmd so Ninja can find cl.exe.
+
 jobs:
   # Core sim + test suite on two compilers/platforms. No graphics needed.
   test:
@@ -12,19 +15,38 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            cc: gcc
+            cxx: g++
+          - os: windows-latest
+            cc: cl
+            cxx: cl
     runs-on: ${{ matrix.os }}
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
     steps:
       - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest            # CMake + Ninja
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: tests-${{ matrix.os }}
 
       - name: Configure
-        run: cmake -S backend -B backend/build-ci -DCMAKE_BUILD_TYPE=Release -DLIFE_SIM_BUILD_APP=OFF -DLIFE_SIM_TRACY=OFF
+        shell: bash
+        run: |
+          cmake -S backend -B backend/build-ci -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                -DLIFE_SIM_BUILD_APP=OFF -DLIFE_SIM_TRACY=OFF \
+                -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Build
-        run: cmake --build backend/build-ci --config Release --parallel
+        run: cmake --build backend/build-ci --parallel
 
       - name: Test
-        run: ctest --test-dir backend/build-ci -C Release --output-on-failure
+        run: ctest --test-dir backend/build-ci --output-on-failure
 
   # Per-commit performance report (docs/gates/01b-perf-report.md). Main only, after tests.
   # Table -> this run's summary page; charts + JSON -> artifacts; history -> perf-data branch.
@@ -40,6 +62,10 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest
+      - uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: perf
 
       - uses: actions/setup-python@v5
         with:
@@ -50,8 +76,9 @@ jobs:
 
       - name: Build bench (Release, no Tracy)
         run: |
-          cmake -S backend -B backend/build-perf -DCMAKE_BUILD_TYPE=Release \
-                -DLIFE_SIM_BUILD_APP=OFF -DLIFE_SIM_BUILD_TESTS=OFF -DLIFE_SIM_TRACY=OFF
+          cmake -S backend -B backend/build-perf -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                -DLIFE_SIM_BUILD_APP=OFF -DLIFE_SIM_BUILD_TESTS=OFF -DLIFE_SIM_TRACY=OFF \
+                -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build backend/build-perf --target life_sim_bench --parallel
 
       - name: Run bench
@@ -103,11 +130,23 @@ jobs:
   app:
     name: app builds (windows)
     runs-on: windows-latest
+    env:
+      CC: cl
+      CXX: cl
     steps:
       - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest
+      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: app-windows
 
       - name: Configure
-        run: cmake -S backend -B backend/build-ci -DLIFE_SIM_BUILD_TESTS=OFF
+        shell: bash
+        run: |
+          cmake -S backend -B backend/build-ci -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                -DLIFE_SIM_BUILD_TESTS=OFF \
+                -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Build
-        run: cmake --build backend/build-ci --config Release --parallel
+        run: cmake --build backend/build-ci --parallel
