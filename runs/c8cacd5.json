@@ -1,0 +1,23 @@
+{
+  "commit": "c8cacd5",
+  "warmup_ticks": 60,
+  "measured_ticks": 300,
+  "seed": 42,
+  "sizes": [1000, 4000, 16000, 64000, 128000],
+  "cells_end": [1000, 4000, 16000, 64000, 128000],
+  "tick": {"median_us": [159.554, 653.449, 3332.22, 20803, 41961.4], "exponent": 1.17069},
+  "systems": [
+    {"name": "update_cell_light", "parent": null, "median_us": [0.3, 1.102, 4.358, 18.9705, 39.504], "exponent": 1.00872},
+    {"name": "update_grn", "parent": null, "median_us": [148.187, 599.813, 3109.8, 19247.9, 38443.5], "exponent": 1.16937},
+    {"name": "update_grn:sense", "parent": "update_grn", "median_us": [0.942, 6.9485, 39.3685, 219.621, 502.817], "exponent": 1.28608},
+    {"name": "update_grn:weighted_sum", "parent": "update_grn", "median_us": [51.562, 206.492, 1368.47, 6072.96, 12079.9], "exponent": 1.14846},
+    {"name": "update_grn:activate", "parent": "update_grn", "median_us": [80.3555, 320.215, 1466.7, 11943.5, 23851.5], "exponent": 1.20138},
+    {"name": "update_grn:swap", "parent": "update_grn", "median_us": [14.738, 59.622, 238.231, 1000.4, 1991.84], "exponent": 1.01254},
+    {"name": "apply_photosynthesis", "parent": null, "median_us": [1.923, 12.2025, 58.169, 406.752, 1141.22], "exponent": 1.30065},
+    {"name": "update_physics", "parent": null, "median_us": [4.038, 15.83, 71.2935, 463.659, 1020.49], "exponent": 1.15477},
+    {"name": "apply_energy_upkeep", "parent": null, "median_us": [2.244, 15.088, 41.157, 421.649, 857.025], "exponent": 1.21817},
+    {"name": "apply_division", "parent": null, "median_us": [0.04, 0.04, 0.19, 0.24, 0.19], "exponent": 0.406399},
+    {"name": "resolve_world_bounds", "parent": null, "median_us": [1.753, 7.534, 37.9765, 188.097, 394.349], "exponent": 1.12635},
+    {"name": "remove_dead_cells", "parent": null, "median_us": [0.411, 1.413, 6.342, 27.0105, 50.174], "exponent": 1.00757}
+  ]
+}
