@@ -18,6 +18,55 @@ const ImU32 col_canvas   = IM_COL32( 22,  24,  30, 255);
 const ImU32 col_text_dim = IM_COL32(150, 150, 160, 255);
 
 
+// --------- TERM DEFINITIONS (tooltips) --------- //
+const char* help_level  = "Expression level, 0..1: how 'on' the gene is right now. For an output gene "
+                          "this IS the behaviour (e.g. how hard it thrusts).";
+const char* help_weight = "W: strength of the connection from that gene into this one. "
+                          "Positive activates, negative represses. Heritable; mutates on reproduction.";
+const char* help_push   = "Push = W x level: how much that regulator moves this gene's total this tick.";
+const char* help_bias   = "Baseline push the gene gets regardless of inputs. Heritable.";
+const char* help_target = "total = bias + all pushes. The total is squashed by a sigmoid (scaled by "
+                          "1/sqrt(number of inputs)) into 0..1: the level the gene is heading toward. "
+                          "It moves there gradually, at a speed set by its tau.";
+const char* help_tau    = "tau: the gene's time constant: roughly the seconds to cover 63% of the gap to "
+                          "its target. Small = fast reflex; large = slow, holds memory.";
+const char* help_spark  = "Each line is scaled to its own min..max over the window, so small drifts are "
+                          "visible. range = min..max; change = newest minus oldest.";
+
+
+// Small "(?)" after the previous item; hover shows `text`.
+void help_marker(const char* text) {
+    ImGui::SameLine();
+    ImGui::TextDisabled("(?)");
+    if (ImGui::BeginItemTooltip()) {
+        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.f);
+        ImGui::TextUnformatted(text);
+        ImGui::PopTextWrapPos();
+        ImGui::EndTooltip();
+    }
+}
+
+// Hover tooltip on the previous item, wrapped.
+void item_tooltip(const std::string& text) {
+    if (ImGui::BeginItemTooltip()) {
+        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.f);
+        ImGui::TextUnformatted(text.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::EndTooltip();
+    }
+}
+
+// Table header row whose column titles explain themselves on hover.
+void headers_with_help(const char* const* names, const char* const* helps, int count) {
+    ImGui::TableNextRow(ImGuiTableRowFlags_Headers);
+    for (int c = 0; c < count; ++c) {
+        ImGui::TableNextColumn();
+        ImGui::TableHeader(names[c]);
+        if (helps[c]) item_tooltip(helps[c]);
+    }
+}
+
+
 ImU32 with_alpha(ImU32 c, float a) {
     const int alpha = static_cast<int>(std::clamp(a, 0.f, 1.f) * 255.f);
     return (c & ~IM_COL32_A_MASK) | (static_cast<ImU32>(alpha) << IM_COL32_A_SHIFT);
@@ -69,9 +118,8 @@ void draw_grn_graph(const Genome& g, const std::array<float, max_genome_size>& e
     const int max_rows = std::max({ INPUT_COUNT, OUTPUT_COUNT, POS_ID_COUNT + INTERNAL_COUNT });
     const ImVec2 size(ImGui::GetContentRegionAvail().x, max_rows * row_h + 12.f);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
-    ImGui::InvisibleButton("grn_canvas", size);
-    const bool canvas_hovered = ImGui::IsItemHovered();
-    const bool canvas_clicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
+    const bool canvas_clicked = ImGui::InvisibleButton("grn_canvas", size);   // true on release over it
+    const bool canvas_hovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
 
     ImDrawList* draw = ImGui::GetWindowDrawList();
     draw->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y), col_canvas, 4.f);
@@ -123,15 +171,20 @@ void draw_grn_graph(const Genome& g, const std::array<float, max_genome_size>& e
     if (hovered_node >= 0) {
         const int s = hovered_node;
         ImGui::BeginTooltip();
+        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.f);
         ImGui::Text("%s  (slot %d)", gene_name(s).c_str(), s);
+        ImGui::TextDisabled("%s", gene_description(s).c_str());
         if (node_active(g, s)) {
+            ImGui::Separator();
             ImGui::Text("level %.3f", expr[s]);
-            if (s >= OUTPUT_START) ImGui::Text("bias %.3f   tau %.3f s", g.bias[s], g.tau[s]);
-            else                   ImGui::TextUnformatted("input (clamped from the world)");
-            ImGui::TextDisabled("click: explain this gene");
+            if (s >= OUTPUT_START) {
+                ImGui::Text("bias %+.3f   tau %.2f s", g.bias[s], g.tau[s]);
+                ImGui::TextDisabled("click: show its regulators below");
+            }
         } else {
-            ImGui::TextDisabled("inactive");
+            ImGui::TextDisabled("(inactive in this genome)");
         }
+        ImGui::PopTextWrapPos();
         ImGui::EndTooltip();
         if (canvas_clicked && node_active(g, s)) focus_gene = s;
     } else if (canvas_hovered) {
@@ -157,52 +210,79 @@ void draw_sparklines(const Genome& g, const GeneHistory& h) {
         return;
     }
     std::vector<float> values(h.count);
-    if (!ImGui::BeginTable("spark", 3, ImGuiTableFlags_SizingStretchProp)) return;
+    if (!ImGui::BeginTable("spark", 4, ImGuiTableFlags_SizingStretchProp)) return;
     ImGui::TableSetupColumn("gene", ImGuiTableColumnFlags_WidthFixed, 110.f);
     ImGui::TableSetupColumn("history");
-    ImGui::TableSetupColumn("now", ImGuiTableColumnFlags_WidthFixed, 45.f);
+    ImGui::TableSetupColumn("range", ImGuiTableColumnFlags_WidthFixed, 80.f);
+    ImGui::TableSetupColumn("change", ImGuiTableColumnFlags_WidthFixed, 50.f);
+    const char* names[] = { "gene", "history", "range", "change" };
+    const char* helps[] = { nullptr, help_spark, help_spark, help_spark };
+    headers_with_help(names, helps, 4);
+
     for (int slot = 0; slot < max_genome_size; ++slot) {
         if (!node_active(g, slot)) continue;
         for (int k = 0; k < h.count; ++k) values[k] = h.sample(k)[slot];
+        const auto [lo_it, hi_it] = std::minmax_element(values.begin(), values.end());
+        const float lo = *lo_it, hi = *hi_it;
+        const float mid = 0.5f * (lo + hi);
+        const float span = std::max(hi - lo, 0.01f);   // floor so float noise isn't blown up
+        const float change = values.back() - values.front();
+        const bool flat = hi - lo < 0.002f;
 
         ImGui::TableNextRow();
-        ImGui::TableNextColumn(); ImGui::TextUnformatted(gene_name(slot).c_str());
+        ImGui::TableNextColumn();
+        if (flat) ImGui::TextDisabled("%s", gene_name(slot).c_str());
+        else      ImGui::TextUnformatted(gene_name(slot).c_str());
+        item_tooltip(gene_description(slot));
+
         ImGui::TableNextColumn();
         ImGui::PushID(slot);
-        ImGui::PlotLines("##s", values.data(), h.count, 0, nullptr, 0.f, 1.f, ImVec2(-1.f, 16.f));
+        ImGui::PlotLines("##s", values.data(), h.count, 0, nullptr, mid - 0.55f * span, mid + 0.55f * span, ImVec2(-1.f, 18.f));
         ImGui::PopID();
-        ImGui::TableNextColumn(); ImGui::Text("%.2f", values.back());
+
+        ImGui::TableNextColumn(); ImGui::Text("%.2f..%.2f", lo, hi);
+        ImGui::TableNextColumn();
+        if (flat) ImGui::TextDisabled("flat");
+        else      ImGui::TextColored(ImColor(change >= 0.f ? col_positive : col_negative), "%+.3f", change);
     }
     ImGui::EndTable();
 }
 
 
-// --------- D. "WHY IS THIS GENE HIGH?" --------- //
+// --------- D. REGULATORS --------- //
 
-void draw_breakdown(const Genome& g, const std::array<float, max_genome_size>& expr, int gene) {
+void draw_regulators(const Genome& g, const std::array<float, max_genome_size>& expr, int gene) {
     ImGui::Text("%s: level %.3f", gene_name(gene).c_str(), expr[gene]);
+    item_tooltip(gene_description(gene));
+    help_marker(help_level);
     if (gene < OUTPUT_START) {
-        ImGui::TextDisabled("input gene: clamped from the world, no regulators");
+        ImGui::TextDisabled("input gene: set by the world each tick, so nothing regulates it");
         return;
     }
     const GeneBreakdown b = explain_gene(g, expr, gene);
-    ImGui::Text("heading to %.3f   (total %+.3f -> sigmoid)", b.target, b.total);
+    ImGui::Text("heading to %.3f   (total %+.3f)   tau %.2f s", b.target, b.total, g.tau[gene]);
+    help_marker(help_target);
+    if (b.terms.empty()) ImGui::TextDisabled("no active incoming connections: only the bias drives it");
 
-    if (!ImGui::BeginTable("why", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) return;
+    if (!ImGui::BeginTable("regulators", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) return;
     ImGui::TableSetupColumn("from");
     ImGui::TableSetupColumn("W");
     ImGui::TableSetupColumn("level");
     ImGui::TableSetupColumn("push");
-    ImGui::TableHeadersRow();
+    const char* names[] = { "from", "W", "level", "push" };
+    const char* helps[] = { "The regulating gene. Hover a name for what it is.", help_weight, help_level, help_push };
+    headers_with_help(names, helps, 4);
     for (const Contribution& c : b.terms) {
         ImGui::TableNextRow();
         ImGui::TableNextColumn(); ImGui::TextUnformatted(gene_name(c.source).c_str());
+        item_tooltip(gene_description(c.source));
         ImGui::TableNextColumn(); ImGui::Text("%+.2f", c.weight);
         ImGui::TableNextColumn(); ImGui::Text("%.2f", c.level);
         ImGui::TableNextColumn(); ImGui::TextColored(ImColor(c.term >= 0.f ? col_positive : col_negative), "%+.3f", c.term);
     }
     ImGui::TableNextRow();
     ImGui::TableNextColumn(); ImGui::TextUnformatted("bias");
+    item_tooltip(help_bias);
     ImGui::TableNextColumn();
     ImGui::TableNextColumn();
     ImGui::TableNextColumn(); ImGui::TextColored(ImColor(b.bias >= 0.f ? col_positive : col_negative), "%+.3f", b.bias);
@@ -352,8 +432,9 @@ void draw_inspector_panels(InspectorState& insp, const Simulation& sim) {
         ImGui::SeparatorText("network");
         draw_grn_graph(g, expr, insp.focus_gene[k]);
 
-        if (ImGui::CollapsingHeader("why is this gene high?", ImGuiTreeNodeFlags_DefaultOpen)) {
-            draw_breakdown(g, expr, insp.focus_gene[k]);
+        const std::string regulators_title = "regulators of " + gene_name(insp.focus_gene[k]) + "###regulators";
+        if (ImGui::CollapsingHeader(regulators_title.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
+            draw_regulators(g, expr, insp.focus_gene[k]);
         }
         if (ImGui::CollapsingHeader("history (last 300 ticks)")) {
             draw_sparklines(g, insp.history[k]);

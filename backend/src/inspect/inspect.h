@@ -46,6 +46,9 @@ struct Selection {
 
 std::string gene_name(int slot);
 
+// One or two sentences: what this gene is and what it does in this sim (inspector tooltips).
+std::string gene_description(int slot);
+
 // Network view columns: 0 = inputs, 1 = POS_ID + internal, 2 = outputs.
 int gene_column(int slot);
 // Position within its column, from 0, in slot order.

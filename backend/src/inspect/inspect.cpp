@@ -64,6 +64,52 @@ std::string gene_name(int slot) {
     return "internal_" + std::to_string(slot - INTERNAL_START);
 }
 
+std::string gene_description(int slot) {
+    switch (slot) {
+        case LIGHT:
+            return "Input. Sunlight reaching this cell: time of day x depth (0 = dark, 1 = full sun). "
+                   "Clamped from the world every tick, not computed by the network.";
+        case ENERGY:
+            return "Input. The cell's energy store, clipped to 0..1. Upkeep drains it every tick; "
+                   "the cell dies below 0.";
+        case DEPTH:
+            return "Input. Vertical position: 0 = surface, 1 = floor. Lets the network tell "
+                   "'deep' apart from 'night', which both mean low light.";
+        case MOTILITY_X:
+            return "Output. Pushes the cell right. Net sideways thrust = (x+ - x-) x thrust_scale, "
+                   "so the pair can push either way or hold still.";
+        case MOTILITY_X_NEG:
+            return "Output. Pushes the cell left. Works against motility_x+; equal levels cancel.";
+        case MOTILITY_Y:
+            return "Output. Pushes the cell down (deeper, darker). Works against motility_y-.";
+        case MOTILITY_Y_NEG:
+            return "Output. Pushes the cell up toward the surface and the light. Works against motility_y+.";
+        case PHOTOSYNTHESIS:
+            return "Output. Will set how hard the cell turns light into energy (step 2). "
+                   "Computed now, but nothing reads it yet.";
+        case DIVIDE:
+            return "Output. Will be the per-tick chance of dividing when energy allows (step 3). "
+                   "Computed now, but nothing reads it yet.";
+        case MATE:
+            return "Output. Will be the willingness to reproduce sexually with a touching partner (step 5). "
+                   "Not wired yet.";
+        case RESPIRATION:
+            return "Output. Reserved for burning energy with oxygen once the gas cycle exists (step 7). "
+                   "Not wired yet.";
+        case PHAGOCYTOSIS:
+            return "Output. Will be how strongly the cell eats touching neighbours (step 8). Not wired yet.";
+        default: break;
+    }
+    if (slot < OUTPUT_START) return "Reserved input slot for a future sense (crowding, chemicals, ...). Inactive.";
+    if (slot < POS_ID_START) return "Reserved output slot for a future behaviour (secretion, contraction, ...). Inactive.";
+    if (slot < INTERNAL_START) {
+        return "Positional-identity gene (Hox-like): will label where a cell sits in a body. "
+               "Reserved and dormant until step 11.";
+    }
+    return "Hidden gene: no direct effect on the cell. It acts as memory and computation by "
+           "regulating other genes. Evolution can switch it on or off.";
+}
+
 int gene_column(int slot) {
     if (slot < OUTPUT_START) return 0;
     if (slot < POS_ID_START) return 2;

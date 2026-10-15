@@ -219,3 +219,11 @@ TEST(Contributions, ExcludeInactiveConnections) {
     for (const Contribution& c : b.terms) EXPECT_NE(c.source, ENERGY);
     EXPECT_EQ(b.terms.size(), 2u);
 }
+
+TEST(GeneDescriptions, EveryUsedSlotHasOne) {
+    for (int g = 0; g < max_genome_size; ++g) {
+        EXPECT_FALSE(gene_description(g).empty()) << gene_name(g);
+    }
+    EXPECT_NE(gene_description(LIGHT), gene_description(ENERGY));
+    EXPECT_NE(gene_description(INTERNAL_START).find("memory"), std::string::npos);
+}
