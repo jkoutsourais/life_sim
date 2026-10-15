@@ -48,7 +48,8 @@ push and pull request.
 | Mouse wheel | Zoom (0.1× – 8×) |
 | `R` | Reset camera (fit the tank to the window) |
 | Left click | Inspect a cell (click empty water to clear) |
-| Shift + left click | Pin a second cell to compare |
+| Shift + left click | Add a cell: fills inspect, then compare (max 2) |
+| `E` | Close the focused inspector panel |
 | `F` | Toggle fast-forward (as many ticks as fit in a frame) |
 | `F1` | Toggle ImGui overlay |
 

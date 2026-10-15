@@ -228,3 +228,15 @@ TEST(GeneDescriptions, EveryUsedSlotHasOne) {
     EXPECT_NE(gene_description(LIGHT), gene_description(ENERGY));
     EXPECT_NE(gene_description(INTERNAL_START).find("memory"), std::string::npos);
 }
+
+// --------- PIN RULES (click = inspect, shift+click = add, max 2) --------- //
+
+TEST(PinRules, PlainClickAlwaysTargetsInspectSlot) {
+    EXPECT_EQ(choose_pin(false, false), 0);
+    EXPECT_EQ(choose_pin(false, true), 0);
+}
+
+TEST(PinRules, ShiftClickFillsInspectThenCompare) {
+    EXPECT_EQ(choose_pin(true, false), 0) << "nothing inspected yet: shift+click starts there";
+    EXPECT_EQ(choose_pin(true, true), 1) << "then adds the second cell for comparison";
+}

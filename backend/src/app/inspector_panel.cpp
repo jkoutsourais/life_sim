@@ -106,7 +106,17 @@ void draw_cell_info(const SimState& s, size_t i, const Simulation& sim) {
     ImGui::Text("energy %.3f   radius %.1f   light %.2f", s.energy[i], s.radius[i], s.current_sun_intensity[i]);
     ImGui::Text("pos (%.0f, %.0f)   vel (%.1f, %.1f)", s.x[i], s.y[i], s.vx[i], s.vy[i]);
     ImGui::Text("age %llu ticks (%.1f s)", static_cast<unsigned long long>(age), age * sim.dt);
-    ImGui::Text("genes %zu / %d active   connections %zu", g.node_active.count(), max_genome_size, g.conn_active.count());
+    int internal = 0;
+    for (int j = INTERNAL_START; j < max_genome_size; ++j) internal += g.node_active[j];
+    int connections = 0;
+    for (int to = 0; to < max_genome_size; ++to) {
+        for (int from = 0; from < max_genome_size; ++from) {
+            connections += g.conn_active[conn_index(to, from)] && g.node_active[to] && g.node_active[from];
+        }
+    }
+    ImGui::Text("internal genes %d / %d   connections %d", internal, INTERNAL_COUNT, connections);
+    item_tooltip("Internal genes are the hidden ones evolution can switch on/off (inputs and outputs are "
+                 "fixed). A new gene starts unwired, so it only pays off once a later mutation connects it.");
     ImGui::Text("photosynthesis capacity %.2f", g.photo_capacity);
     item_tooltip("Heritable ceiling on photosynthesis (0..1). Energy gained per second = "
                  "rate x photosynthesis output x this capacity x light.");
@@ -337,7 +347,7 @@ void draw_heatmap(const Genome& g) {
 // --------- SELECTION --------- //
 
 void inspector_click(InspectorState& insp, const SimState& state, uint64_t tick, float wx, float wy, bool compare) {
-    const int k = compare ? 1 : 0;
+    const int k = choose_pin(compare, insp.pins[0].id.has_value());
     const std::optional<uint64_t> id = pick_cell(state, wx, wy);
     if (!id) {
         insp.pins[k].clear();
@@ -405,6 +415,11 @@ void draw_inspector_panels(InspectorState& insp, const Simulation& sim) {
         ImGui::PushStyleColor(ImGuiCol_TitleBgActive, with_alpha(pin_ui_color[k], 0.45f));
         const bool visible = ImGui::Begin(title, &open);
         ImGui::PopStyleColor();
+        // E closes the focused panel
+        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput &&
+            ImGui::IsKeyPressed(ImGuiKey_E, false)) {
+            open = false;
+        }
         if (!open) {
             pin.clear();
             if (k == 0) insp.follow = false;
@@ -431,7 +446,9 @@ void draw_inspector_panels(InspectorState& insp, const Simulation& sim) {
 
         draw_cell_info(sim.state, i, sim);
         if (k == 0) ImGui::Checkbox("follow with camera", &insp.follow);
-        else        ImGui::TextDisabled("shift+click another cell to repin");
+        else        ImGui::TextDisabled("shift+click another cell to swap the comparison");
+        ImGui::SameLine();
+        ImGui::TextDisabled("   E: close");
 
         ImGui::SeparatorText("network");
         draw_grn_graph(g, expr, insp.focus_gene[k]);

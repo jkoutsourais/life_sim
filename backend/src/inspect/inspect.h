@@ -17,6 +17,12 @@ std::optional<uint64_t> pick_cell(const SimState& state, float wx, float wy);
 // Current index of a cell id (indices move under swap-and-pop; ids don't).
 std::optional<size_t> find_cell(const SimState& state, uint64_t cell_id);
 
+// Which of the two pins a click goes to: 0 = inspect, 1 = compare. Plain click always
+// inspects; shift+click adds — inspect slot first if empty, otherwise compare (max 2).
+inline int choose_pin(bool shift_held, bool inspect_taken) {
+    return (shift_held && inspect_taken) ? 1 : 0;
+}
+
 inline uint64_t age_ticks(const SimState& state, size_t index, uint64_t tick) {
     return tick - state.birth_tick[index];
 }

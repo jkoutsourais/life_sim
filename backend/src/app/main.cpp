@@ -103,7 +103,7 @@ int main(int argc, char** argv) {
             ImGui::BeginDisabled(fast_forward);
             ImGui::SliderFloat("time scale", &sim.time_scale, 0.f, 100.f);
             ImGui::EndDisabled();
-            ImGui::TextDisabled("click: inspect   shift+click: compare");
+            ImGui::TextDisabled("click: inspect   shift+click: add (max 2)   E: close panel");
             ImGui::End();
             draw_inspector_panels(inspector, sim);
             draw_profiler_panel(sim.profile, frame_history, ticks_this_frame);
