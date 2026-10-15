@@ -1,6 +1,6 @@
 # Gate 02 — Cell inspector
 
-Status: manual checks passed — closes when CI is green after push
+Status: passed (2026-10-15) — CI run 38672550713 green, manual checks confirmed
 Roadmap: step 1, "cell inspector" (+ docs/STEP1_BUILD_PLAN.md Phase F)
 
 ## Addition

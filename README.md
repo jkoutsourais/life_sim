@@ -60,8 +60,9 @@ Done:
 - [Gate 00 — foundation fixes](docs/gates/00-foundation.md): test suite, CI, per-cell RNG, fast-forward (passed)
 - [Gate 01 — profiling](docs/gates/01-profiling.md): in-app profiler task bar + Tracy (passed)
 - [Gate 01b — perf report](docs/gates/01b-perf-report.md): per-commit timings + growth exponents in CI, history on the `perf-data` branch (passed)
+- [Gate 02 — cell inspector](docs/gates/02-inspector.md): click to inspect, live GRN graph, regulators, history, heatmap, compare (passed)
 
-Next: cell inspector (GRN view), then movement cost and step 2 (light → energy).
+Next: Gate 03 movement cost (built, awaiting checks), then step 2 (light → energy).
 
 ## Editor / IntelliSense
 
