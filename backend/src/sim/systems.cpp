@@ -97,8 +97,8 @@ void update_physics(SimState& state, float dt, const ForceParams& forces) {
     EigenMapState m(state);
     if (m.n == 0) return;
 
-    // (1) forces -> velocity
-    accumulate_forces(state, forces);
+    // (1) forces -> velocity (and the energy that thrust costs)
+    accumulate_forces(state, forces, dt);
 
     // (2) drift to the new position
     m.x.array() += m.vx.array() * dt;
@@ -221,7 +221,9 @@ void update_grn(SimState& state, float world_height, float dt, TickProfile* prof
     }
 }
 
-void accumulate_forces(SimState& state, const ForceParams& forces) {
+// Velocity from force, and movement cost: the cell pays for the thrust it *commands*
+// (|F|, Euclidean), not for how fast it ends up going — so size doesn't change the bill.
+void accumulate_forces(SimState& state, const ForceParams& forces, float dt) {
     const size_t n = state.x.size();
     for (size_t i = 0; i < n; ++i) {
         float fx = 0.f;
@@ -229,6 +231,9 @@ void accumulate_forces(SimState& state, const ForceParams& forces) {
 
         fx += (state.expr[i][MOTILITY_X] - state.expr[i][MOTILITY_X_NEG]) * forces.thrust_scale;
         fy += (state.expr[i][MOTILITY_Y] - state.expr[i][MOTILITY_Y_NEG]) * forces.thrust_scale;
+
+        // movement cost: thrust only; soft repulsion / bond springs (future) are free
+        state.energy[i] -= forces.motility_cost_rate * std::sqrt(fx * fx + fy * fy) * dt;
 
         // (future) soft repulsion, bond springs add their terms here
 

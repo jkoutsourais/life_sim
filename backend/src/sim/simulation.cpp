@@ -41,10 +41,10 @@ void Simulation::tick_once()
       update_cell_light(state, sun_intensity, world_height, min_depth_light); }
     { PROFILE_SYSTEM(prof, SYS_GRN, "update_grn");
       update_grn(state, world_height, dt, prof); }
-    { PROFILE_SYSTEM(prof, SYS_UPKEEP, "apply_energy_upkeep");
-      apply_energy_upkeep(state, upkeep_rate); }
-    { PROFILE_SYSTEM(prof, SYS_PHYSICS, "update_physics");
+    { PROFILE_SYSTEM(prof, SYS_PHYSICS, "update_physics");   // includes movement cost
       update_physics(state, dt, force_params); }
+    { PROFILE_SYSTEM(prof, SYS_UPKEEP, "apply_energy_upkeep");   // after physics: one death check sees both costs
+      apply_energy_upkeep(state, upkeep_rate); }
     { PROFILE_SYSTEM(prof, SYS_BOUNDS, "resolve_world_bounds");
       resolve_world_bounds(state, world_height, world_width); }
     { PROFILE_SYSTEM(prof, SYS_REMOVE_DEAD, "remove_dead_cells");

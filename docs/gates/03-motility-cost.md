@@ -1,6 +1,6 @@
 # Gate 03 — Movement costs energy
 
-Status: agreed — building
+Status: built — tests green, awaiting manual checks
 Roadmap: step 1 Phase D½ (docs/STEP1_BUILD_PLAN.md)
 
 ## Addition

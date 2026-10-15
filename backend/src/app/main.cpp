@@ -11,7 +11,9 @@
 int main() {
     Simulation sim(1000, 42);
 
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "life_sim");
+    MaximizeWindow();   // launch full size; the resize re-fits the camera
     rlImGuiSetup(true);
     SetTargetFPS(60);
 

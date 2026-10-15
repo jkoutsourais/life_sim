@@ -43,7 +43,7 @@ push and pull request.
 |-------|--------|
 | Right-drag | Pan camera |
 | Mouse wheel | Zoom (0.1× – 8×) |
-| `R` | Reset camera |
+| `R` | Reset camera (fit the tank to the window) |
 | Left click | Inspect a cell (click empty water to clear) |
 | Shift + left click | Pin a second cell to compare |
 | `F` | Toggle fast-forward (as many ticks as fit in a frame) |

@@ -10,11 +10,18 @@ void Renderer::reset_camera(float world_w, float world_h) {
     camera_.target   = { world_w * 0.5f, world_h * 0.5f };
     camera_.offset   = { GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f };
     camera_.rotation = 0.f;
-    camera_.zoom     = 1.f;
+    // fit the whole tank in the window, with a small margin
+    const float fit = std::min(GetScreenWidth() / world_w, GetScreenHeight() / world_h);
+    camera_.zoom     = std::clamp(fit * 0.95f, kZoomMin, kZoomMax);
 }
 
 
 void Renderer::update_camera(float world_w, float world_h) {
+    // resize (incl. the maximize at launch) re-fits the tank, even with the mouse over a panel
+    if (IsWindowResized()) {
+        reset_camera(world_w, world_h);
+    }
+
     if (ImGui::GetIO().WantCaptureMouse)
     return;
 
@@ -38,9 +45,6 @@ void Renderer::update_camera(float world_w, float world_h) {
 
     if (IsKeyPressed(KEY_R)) {
         reset_camera(world_w,world_h);
-    }
-    if (IsWindowResized()) {
-        camera_.offset = { GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f };
     }
 }
 

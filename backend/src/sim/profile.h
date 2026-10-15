@@ -27,8 +27,8 @@ enum ProfileSystem : int {
         SYS_GRN_SUM,
         SYS_GRN_ACTIVATE,
         SYS_GRN_SWAP,
-    SYS_UPKEEP,
     SYS_PHYSICS,
+    SYS_UPKEEP,
     SYS_BOUNDS,
     SYS_REMOVE_DEAD,
     SYS_COUNT
