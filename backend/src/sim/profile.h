@@ -1,0 +1,80 @@
+#pragma once
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+// --------- PROFILED SYSTEMS --------- //
+// One entry per system timed in Simulation::tick_once. Adding a system = add it here
+// and to profile_system_name.
+enum ProfileSystem : int {
+    SYS_LIGHT,
+    SYS_GRN,
+    SYS_UPKEEP,
+    SYS_PHYSICS,
+    SYS_BOUNDS,
+    SYS_REMOVE_DEAD,
+    SYS_COUNT
+};
+
+inline const char* profile_system_name(int system) {
+    switch (system) {
+        case SYS_LIGHT:       return "update_cell_light";
+        case SYS_GRN:         return "update_grn";
+        case SYS_UPKEEP:      return "apply_energy_upkeep";
+        case SYS_PHYSICS:     return "update_physics";
+        case SYS_BOUNDS:      return "resolve_world_bounds";
+        case SYS_REMOVE_DEAD: return "remove_dead_cells";
+        default:              return "";
+    }
+}
+
+// --------- TICK PROFILE --------- //
+// Per-system timings for the in-app profiler panel. Owned by Simulation (invariant #2);
+// the sim only writes it, never reads it, so it can't change results.
+struct TickProfile {
+    static constexpr int window_ticks = 60;   // averaging window (~1 s at 60 ticks/s)
+
+    std::array<double, SYS_COUNT> last_ms{};   // this tick
+    std::array<double, SYS_COUNT> avg_ms{};    // exponential moving average over ~window_ticks
+    double last_tick_ms = 0.0;
+    double avg_tick_ms = 0.0;
+    size_t cell_count = 0;
+    uint64_t ticks_recorded = 0;
+    std::array<bool, SYS_COUNT> recorded{};
+
+    void begin_tick() {
+        recorded.fill(false);
+        last_ms.fill(0.0);
+    }
+
+    void record(int system, double ms) {
+        last_ms[system] += ms;
+        recorded[system] = true;
+    }
+
+    void end_tick(double tick_ms, size_t cells) {
+        last_tick_ms = tick_ms;
+        cell_count = cells;
+
+        // first sample seeds the average so it doesn't crawl up from zero
+        const double alpha = (ticks_recorded == 0) ? 1.0 : 1.0 / window_ticks;
+        for (int s = 0; s < SYS_COUNT; ++s) {
+            avg_ms[s] += alpha * (last_ms[s] - avg_ms[s]);
+        }
+        avg_tick_ms += alpha * (tick_ms - avg_tick_ms);
+        ++ticks_recorded;
+    }
+
+    bool all_recorded() const {
+        for (bool r : recorded) {
+            if (!r) return false;
+        }
+        return true;
+    }
+
+    // Average cost normalised by population: flat as N grows = linear system.
+    double us_per_1k_cells(int system) const {
+        if (cell_count == 0) return 0.0;
+        return avg_ms[system] * 1000.0 / (static_cast<double>(cell_count) / 1000.0);
+    }
+};
