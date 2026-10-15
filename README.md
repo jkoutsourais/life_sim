@@ -61,8 +61,9 @@ Done:
 - [Gate 01 — profiling](docs/gates/01-profiling.md): in-app profiler task bar + Tracy (passed)
 - [Gate 01b — perf report](docs/gates/01b-perf-report.md): per-commit timings + growth exponents in CI, history on the `perf-data` branch (passed)
 - [Gate 02 — cell inspector](docs/gates/02-inspector.md): click to inspect, live GRN graph, regulators, history, heatmap, compare (passed)
+- [Gate 03 — movement cost](docs/gates/03-motility-cost.md): thrust costs energy; app opens maximized (passed)
 
-Next: Gate 03 movement cost (built, awaiting checks), then step 2 (light → energy).
+Next: Gate 04 / step 2 light → energy (built, awaiting checks), then step 3 (division + mutation).
 
 ## Editor / IntelliSense
 

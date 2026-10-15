@@ -1,6 +1,6 @@
 # Gate 03 — Movement costs energy
 
-Status: built — tests green, awaiting manual checks
+Status: passed (2026-10-15) — CI run 38673107103 green; perf report: physics stays N^1.04
 Roadmap: step 1 Phase D½ (docs/STEP1_BUILD_PLAN.md)
 
 ## Addition
@@ -38,8 +38,8 @@ as a small fast one for the same effort. `motility_cost_rate` joins `ForceParams
 | `MotilityCost.RestlessDiesBeforeStill` | whole-sim: thrusting cell starves first |
 
 ## Manual checks
-- [ ] In the inspector, a thrusting cell's energy visibly drains faster than an idle one's.
-- [ ] Perf report: no new growth-rate change (cost is O(N)).
+- [x] In the inspector, a thrusting cell's energy visibly drains faster than an idle one's.
+- [x] Perf report: no new growth-rate change (cost is O(N)).
 
 ## Notes
 - Without light income (step 2) this only shortens lives; the trade-off becomes
