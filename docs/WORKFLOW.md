@@ -52,6 +52,7 @@ docs/
   STEP1_BUILD_PLAN.md
 .github/workflows/   CI: build + test on Linux and Windows
 .githooks/           pre-push gate (build + full suite)
+tools/               perf_report.py (bench JSON -> summary + charts) + its tests
 backend/
   CMakeLists.txt     life_sim_core (lib), life_sim (app), life_sim_bench, tests
   src/sim/           the simulation — no graphics, no raylib

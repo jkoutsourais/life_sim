@@ -16,6 +16,7 @@ backend/src/sim/   simulation core (library, no graphics)
 backend/src/app/   raylib + ImGui dev app
 backend/tests/     GoogleTest suite
 backend/bench/     headless benchmark (per-commit perf report)
+tools/             perf report script (Python)
 docs/              workflow, gate specs, build plans
 ```
 

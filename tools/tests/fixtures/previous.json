@@ -1,0 +1,15 @@
+{
+  "commit": "aaaaaaa",
+  "warmup_ticks": 60,
+  "measured_ticks": 300,
+  "seed": 42,
+  "sizes": [1000, 4000, 16000],
+  "cells_end": [1000, 4000, 16000],
+  "tick": {"median_us": [500, 2000, 8000], "exponent": 1.0},
+  "systems": [
+    {"name": "update_cell_light", "parent": null, "median_us": [2, 8, 32], "exponent": 1.0},
+    {"name": "update_grn", "parent": null, "median_us": [480, 1920, 7680], "exponent": 1.0},
+    {"name": "update_grn:sense", "parent": "update_grn", "median_us": [10, 40, 160], "exponent": 1.0},
+    {"name": "remove_dead_cells", "parent": null, "median_us": [1, 4, 16], "exponent": 1.0}
+  ]
+}

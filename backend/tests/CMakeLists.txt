@@ -31,3 +31,11 @@ add_executable(life_sim_tests
 target_link_libraries(life_sim_tests PRIVATE life_sim_core life_sim_bench_lib GTest::gtest_main)
 
 gtest_discover_tests(life_sim_tests DISCOVERY_MODE PRE_TEST)
+
+# Python tooling tests (tools/), so ctest / the pre-push hook / CI cover them too.
+find_package(Python3 COMPONENTS Interpreter)
+if (Python3_FOUND)
+    add_test(NAME perf_report_py
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../tools/tests/test_perf_report.py)
+    set_tests_properties(perf_report_py PROPERTIES ENVIRONMENT "PYTHONIOENCODING=utf-8")
+endif()
