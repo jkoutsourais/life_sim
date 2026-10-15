@@ -141,6 +141,20 @@ void update_cell_light(SimState& state, float sun_intensity, float world_height,
 
 
 
+// Light-only photosynthesis (roadmap step 2). Gain scales with how hard the GRN
+// photosynthesizes x this lineage's capacity x the light here; running it costs
+// something even in the dark, so switching it off is a real choice.
+void apply_photosynthesis(SimState& state, const MetabolismParams& m, float dt) {
+    const size_t n = state.x.size();
+    for (size_t i = 0; i < n; ++i) {
+        const float output = state.expr[i][PHOTOSYNTHESIS];
+        const float gain = m.photo_rate * output * state.genome[i].photo_capacity * state.current_sun_intensity[i];
+        const float cost = m.photo_upkeep * output;
+        state.energy[i] = std::min(state.energy[i] + (gain - cost) * dt, m.energy_max);
+    }
+}
+
+
 // Marks starved cells dead; remove_dead_cells removes them at the end of the tick.
 void apply_energy_upkeep(SimState& state, float upkeep_rate) {
     const size_t n = state.energy.size();

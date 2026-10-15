@@ -1,6 +1,6 @@
 # Gate 04 — Light makes energy (roadmap step 2)
 
-Status: agreed — building
+Status: built — tests green, awaiting manual checks
 Roadmap: step 2 (light-only photosynthesis)
 
 ## Addition

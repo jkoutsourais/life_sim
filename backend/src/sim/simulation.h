@@ -20,6 +20,7 @@ class Simulation{
         float cell_radius_max = 20.f;
         ForceParams force_params;
         GenomeParams genome_params;
+        MetabolismParams metabolism;
         bool paused = false;
         float time_scale = 1.f;
         uint64_t tick = 0;

@@ -27,6 +27,7 @@ enum ProfileSystem : int {
         SYS_GRN_SUM,
         SYS_GRN_ACTIVATE,
         SYS_GRN_SWAP,
+    SYS_PHOTO,
     SYS_PHYSICS,
     SYS_UPKEEP,
     SYS_BOUNDS,
@@ -42,6 +43,7 @@ inline const char* profile_system_name(int system) {
         case SYS_GRN_SUM:      return "update_grn:weighted_sum";
         case SYS_GRN_ACTIVATE: return "update_grn:activate";
         case SYS_GRN_SWAP:     return "update_grn:swap";
+        case SYS_PHOTO:        return "apply_photosynthesis";
         case SYS_UPKEEP:       return "apply_energy_upkeep";
         case SYS_PHYSICS:      return "update_physics";
         case SYS_BOUNDS:       return "resolve_world_bounds";

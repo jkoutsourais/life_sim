@@ -46,6 +46,7 @@ struct Genome {
     std::bitset<max_genome_size * max_genome_size> conn_active;
     std::bitset<max_genome_size> node_active;
     std::array<uint32_t, max_genome_size> gene_id;
+    float photo_capacity;   // structural channel: how good this lineage *can* be at photosynthesis (0..1)
 
     // derived — rebuilt by rebuild_derived() whenever the heritable part changes
     Eigen::Matrix<float, max_genome_size, max_genome_size> W_active;   // W with inactive conns/nodes zeroed
@@ -58,6 +59,8 @@ struct GenomeParams {
     float tau_max = 30.f;               // seconds; tau ~ log-uniform [dt, tau_max]
     int initial_internal_active = 2;    // free internal genes switched on at birth
     float initial_conn_prob = 0.25f;    // chance each eligible connection starts active
+    float photo_capacity_min = 0.5f;    // photo_capacity ~ U(min, max) at init
+    float photo_capacity_max = 1.f;
 };
 
 // --------- DERIVED DATA --------- //
@@ -113,6 +116,9 @@ inline Genome make_genome(std::mt19937& generator, float dt, const GenomeParams&
         g.tau[j] = std::max(std::exp(dist_log_tau(generator)), dt);
         g.gene_id[j] = static_cast<uint32_t>(j);
     }
+
+    std::uniform_real_distribution<float> dist_capacity(params.photo_capacity_min, params.photo_capacity_max);
+    g.photo_capacity = dist_capacity(generator);
 
     rebuild_derived(g);
     return g;

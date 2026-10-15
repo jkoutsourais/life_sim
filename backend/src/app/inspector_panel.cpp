@@ -107,6 +107,9 @@ void draw_cell_info(const SimState& s, size_t i, const Simulation& sim) {
     ImGui::Text("pos (%.0f, %.0f)   vel (%.1f, %.1f)", s.x[i], s.y[i], s.vx[i], s.vy[i]);
     ImGui::Text("age %llu ticks (%.1f s)", static_cast<unsigned long long>(age), age * sim.dt);
     ImGui::Text("genes %zu / %d active   connections %zu", g.node_active.count(), max_genome_size, g.conn_active.count());
+    ImGui::Text("photosynthesis capacity %.2f", g.photo_capacity);
+    item_tooltip("Heritable ceiling on photosynthesis (0..1). Energy gained per second = "
+                 "rate x photosynthesis output x this capacity x light.");
 }
 
 

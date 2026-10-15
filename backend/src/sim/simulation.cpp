@@ -41,6 +41,8 @@ void Simulation::tick_once()
       update_cell_light(state, sun_intensity, world_height, min_depth_light); }
     { PROFILE_SYSTEM(prof, SYS_GRN, "update_grn");
       update_grn(state, world_height, dt, prof); }
+    { PROFILE_SYSTEM(prof, SYS_PHOTO, "apply_photosynthesis");
+      apply_photosynthesis(state, metabolism, dt); }
     { PROFILE_SYSTEM(prof, SYS_PHYSICS, "update_physics");   // includes movement cost
       update_physics(state, dt, force_params); }
     { PROFILE_SYSTEM(prof, SYS_UPKEEP, "apply_energy_upkeep");   // after physics: one death check sees both costs
