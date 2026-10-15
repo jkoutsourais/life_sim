@@ -62,8 +62,9 @@ Done:
 - [Gate 01b — perf report](docs/gates/01b-perf-report.md): per-commit timings + growth exponents in CI, history on the `perf-data` branch (passed)
 - [Gate 02 — cell inspector](docs/gates/02-inspector.md): click to inspect, live GRN graph, regulators, history, heatmap, compare (passed)
 - [Gate 03 — movement cost](docs/gates/03-motility-cost.md): thrust costs energy; app opens maximized (passed)
+- [Gate 04 — light makes energy](docs/gates/04-photosynthesis.md): roadmap step 2, photosynthesis with heritable capacity (passed)
 
-Next: Gate 04 / step 2 light → energy (built, awaiting checks), then step 3 (division + mutation).
+Next: scaling toward 10⁴–10⁵ cells, then step 3 (division + mutation).
 
 ## Editor / IntelliSense
 

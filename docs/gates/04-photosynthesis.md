@@ -1,6 +1,6 @@
 # Gate 04 — Light makes energy (roadmap step 2)
 
-Status: built — tests green, awaiting manual checks
+Status: passed (2026-10-15) — CI run 38674368519 green, manual checks confirmed after retune
 Roadmap: step 2 (light-only photosynthesis)
 
 ## Addition
@@ -46,9 +46,9 @@ cell ≈ +0.005/s (≈ +0.018/s at noon); full photosynthesizer on the floor ≈
 | `Photosynthesis.CapacityChangesLifespan` | higher capacity → longer life in the same spot |
 
 ## Manual checks
-- [ ] Inspector: a photosynthesizing cell near the surface gains energy by day.
-- [ ] Population no longer dies out uniformly — survivors cluster where it's bright.
-- [ ] Profiler / perf report: `apply_photosynthesis` is O(N), small.
+- [x] Inspector: a photosynthesizing cell near the surface gains energy by day.
+- [x] Population no longer dies out uniformly — survivors cluster where it's bright.
+- [x] Profiler / perf report: `apply_photosynthesis` is O(N), small.
 
 ## Notes
 - Still no reproduction, so the population still trends down overall (step 3).
