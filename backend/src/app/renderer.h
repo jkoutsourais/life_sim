@@ -5,34 +5,64 @@
 #include "look.h"
 #include "sim_state.h"
 
+// Visual effects, each toggleable (Gate 07c). Renderer-only: nothing touches the sim.
+struct Effects {
+    bool cell_shader = true;   // false = plain circles (comparison / fallback)
+    bool tails = true;
+    bool trails = true;
+    bool light_rays = true;
+    bool particles = true;
+    bool bloom = true;
+    bool vignette = true;
+};
+
 // Everything the renderer reads besides the cells themselves.
 struct RenderView {
     float world_width, world_height, min_depth_light;
-    float raw_sun;          // -1..1 day curve, tints the water
+    float raw_sun;          // -1..1 day curve: water tint, light rays
     uint64_t tick;
     Lens lens;
     ForceParams forces;
-    bool cell_shader;       // false = plain circles (comparison / fallback)
+    Effects effects;
+    float time;             // seconds since start (animation)
+    float frame_dt;         // seconds since last frame (trail fade)
 };
 
 class Renderer {
 public:
     void reset_camera(float world_width, float world_height);
     void update_camera(float world_width, float world_height);
-    void render(const SimState& state, const RenderView& view) const;
-    void load_assets();     // after InitWindow: cell shader + 1x1 texture for the quads
+    void render(const SimState& state, const RenderView& view);
+    void load_assets(float world_width, float world_height);   // after InitWindow
     void unload_assets();
-    bool cell_shader_ready() const { return shader_ready_; }
+    bool cell_shader_ready() const { return cell_shader_.ready; }
     void center_on(float x, float y) { camera_.target = { x, y }; }
     const Camera2D& camera() const { return camera_; }
 
 private:
+    struct LoadedShader {
+        Shader shader{};
+        bool ready = false;
+    };
+
+    void draw_world(const SimState& state, const RenderView& view);
+    void draw_cells(const RenderView& view, bool shaded);
+    void update_trails(const RenderView& view);
+    void ensure_scene_target();
+    LoadedShader load_shader(const char* name);
+
     Camera2D camera_{};
-    Shader cell_shader_{};
-    int time_loc_ = -1;
     Texture2D white_{};
-    bool shader_ready_ = false;
-    mutable std::vector<CellQuad> quads_;   // rebuilt every frame; kept to reuse its memory
+    LoadedShader cell_shader_, rays_shader_, post_shader_;
+    RenderTexture2D trails_{};      // world-space, trail_scale x world size
+    RenderTexture2D scene_{};       // screen-size, for bloom/vignette
+    int scene_w_ = 0, scene_h_ = 0;
+    std::vector<CellQuad> quads_;   // rebuilt every frame; kept to reuse its memory
+
     static constexpr float kZoomMin = 0.1f;
     static constexpr float kZoomMax = 8.0f;
+    static constexpr float kTrailScale = 2.f;       // trail texture pixels per world unit
+    static constexpr float kTrailHalfLife = 0.25f;  // seconds for a trail to fade to half
+    static constexpr float kBloom = 0.6f;
+    static constexpr float kVignette = 0.35f;
 };

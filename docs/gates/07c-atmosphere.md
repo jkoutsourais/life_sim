@@ -1,6 +1,6 @@
 # Gate 07c — Atmosphere: trails, tails, light rays, particles, bloom (step 3V, part 3)
 
-Status: defining — decisions and tests below are proposed, not yet agreed
+Status: built — tests green, awaiting manual checks
 Roadmap: step 3V items 6–8. Last part of the visual pass.
 
 ## Addition
@@ -15,7 +15,7 @@ Roadmap: step 3V items 6–8. Last part of the visual pass.
 6. **Every effect has its own checkbox** in an "effects" section, and its cost
    shows in the profiler (render time).
 
-## Decisions (open)
+## Decisions (agreed: all recommended options)
 1. **Trails**
    (a) **world-space trail texture**: each frame, fade it slightly and draw the
    cells into it; it pans/zooms with the world. One extra full-texture pass,
@@ -31,7 +31,7 @@ Roadmap: step 3V items 6–8. Last part of the visual pass.
 4. **Defaults** — all effects on, bloom subtle (glow only on the brightest
    cells), vignette light ← recommended.
 
-## Gate tests (proposed)
+## Gate tests (agreed)
 | Test | Proves |
 |------|--------|
 | `Tail.QuadRotatesToThrust` | quad angle follows the thrust direction; idle cell = no tail |

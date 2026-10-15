@@ -28,10 +28,50 @@ Rgb cell_colour(Lens lens, const SimState& state, size_t i, uint64_t tick, const
 // One cell as a quad for the batched renderer: top-left corner + side, the lens colour,
 // and energy packed into a byte (the shader reads it as alpha for the pulse).
 struct CellQuad {
-    float x, y, size;
+    float x, y, size;       // circle bounds: top-left corner + diameter
     Rgb colour;
-    uint8_t energy_byte;
+    uint8_t energy_byte;    // energy 0..1 -> 0..255
+    float angle_deg;        // thrust direction (screen degrees, y down); 0 when idle
+    uint8_t tail_byte;      // thrust strength 0..255 -> tail length/opacity
 };
+
+// --------- TAILS (07c) --------- //
+// With tails on, each quad is widened to tail_extent x the cell's diameter and rotated
+// to the thrust; the cell shader draws the tail in the extra space behind the body.
+// cell.fs reads the same number as a uniform.
+const float tail_extent = 1.7f;
+
+struct QuadRect {
+    float cx, cy, w, h;     // centre + size, before rotation
+};
+QuadRect tail_quad_rect(const CellQuad& q);
+
+// Energy and tail strength share the vertex alpha byte: high nibble = energy,
+// low nibble = tail (16 levels each — plenty for a pulse and a tail length).
+inline uint8_t pack_energy_tail(uint8_t energy_byte, uint8_t tail_byte) {
+    return static_cast<uint8_t>((energy_byte >> 4) << 4 | (tail_byte >> 4));
+}
+
+// --------- WATER LIFE (07c) --------- //
+// Light-ray envelope: sun above the horizon x falloff with depth (0 = surface, 1 = floor).
+// rays.fs mirrors the depth term.
+float light_ray_intensity(float depth01, float raw_sun);
+
+const int particle_layers = 2;
+const int particles_per_layer = 750;
+
+struct Particle {
+    float x, y, size, alpha;
+};
+// Deterministic drifting speck `index` in `layer` at time t (seconds); always inside
+// the world (wraps at the edges). Layer 0 = far (small, faint, slow).
+Particle particle_at(int index, int layer, float time, float world_w, float world_h);
+
+// --------- SHADERS --------- //
+const char* const shader_cell = "cell.fs";
+const char* const shader_rays = "rays.fs";
+const char* const shader_post = "post.fs";
+const char* const all_shaders[] = { shader_cell, shader_rays, shader_post };
 
 // Rebuilds `out` (replaces its contents) with one quad per cell.
 void build_cell_quads(const SimState& state, Lens lens, uint64_t tick, const ForceParams& forces, std::vector<CellQuad>& out);

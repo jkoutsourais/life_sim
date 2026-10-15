@@ -168,3 +168,91 @@ TEST(Assets, ShaderFilesExist) {
     EXPECT_NE(src.find("void main"), std::string::npos);
     EXPECT_NE(src.find("#version 330"), std::string::npos) << "raylib's desktop GL 3.3 shaders need this";
 }
+
+// --------- TAILS (07c) --------- //
+
+namespace {
+
+CellQuad quad_for(float mx, float mx_neg, float my, float my_neg) {
+    SimState s;
+    add_test_cell(s, 100.f, 60.f, make_blank_genome(), 1.f, 10.f);
+    s.expr[0][MOTILITY_X] = mx;
+    s.expr[0][MOTILITY_X_NEG] = mx_neg;
+    s.expr[0][MOTILITY_Y] = my;
+    s.expr[0][MOTILITY_Y_NEG] = my_neg;
+    std::vector<CellQuad> quads;
+    build_cell_quads(s, Lens::Lineage, 0, ForceParams{}, quads);
+    return quads[0];
+}
+
+}
+
+TEST(Tail, QuadRotatesToThrust) {
+    EXPECT_NEAR(quad_for(1.f, 0.f, 0.f, 0.f).angle_deg, 0.f, 1e-3f) << "thrust right";
+    EXPECT_NEAR(quad_for(0.f, 0.f, 1.f, 0.f).angle_deg, 90.f, 1e-3f) << "thrust down (y grows downward)";
+    EXPECT_NEAR(std::abs(quad_for(0.f, 1.f, 0.f, 0.f).angle_deg), 180.f, 1e-3f) << "thrust left";
+    EXPECT_GT(quad_for(1.f, 0.f, 0.f, 0.f).tail_byte, 150) << "full thrust: strong tail";
+    EXPECT_EQ(quad_for(0.5f, 0.5f, 0.2f, 0.2f).tail_byte, 0) << "balanced pairs: no thrust, no tail";
+}
+
+TEST(Tail, QuadWideEnoughForTail) {
+    const CellQuad q = quad_for(1.f, 0.f, 0.f, 0.f);
+    const QuadRect r = tail_quad_rect(q);
+    EXPECT_FLOAT_EQ(r.cx, 100.f);
+    EXPECT_FLOAT_EQ(r.cy, 60.f);
+    EXPECT_FLOAT_EQ(r.h, 20.f);
+    EXPECT_FLOAT_EQ(r.w, 20.f * tail_extent);
+    EXPECT_GT(tail_extent, 1.f);
+}
+
+TEST(Tail, EnergyAndTailShareTheAlphaByte) {
+    const uint8_t packed = pack_energy_tail(255, 0);
+    EXPECT_EQ(packed >> 4, 15);
+    EXPECT_EQ(packed & 15, 0);
+    const uint8_t mixed = pack_energy_tail(128, 255);
+    EXPECT_EQ(mixed >> 4, 8);
+    EXPECT_EQ(mixed & 15, 15);
+}
+
+// --------- LIGHT RAYS + PARTICLES (07c) --------- //
+
+TEST(LightRays, StrongerAtNoonAndShallow) {
+    EXPECT_GT(light_ray_intensity(0.f, 1.f), light_ray_intensity(0.f, 0.5f)) << "more sun, more rays";
+    EXPECT_GT(light_ray_intensity(0.1f, 1.f), light_ray_intensity(0.8f, 1.f)) << "fade with depth";
+    EXPECT_FLOAT_EQ(light_ray_intensity(0.f, -0.5f), 0.f) << "none at night";
+    EXPECT_FLOAT_EQ(light_ray_intensity(1.f, 1.f), 0.f) << "none at the floor";
+}
+
+TEST(Particles, StayInsideTheWorld) {
+    for (int layer = 0; layer < particle_layers; ++layer) {
+        for (int k = 0; k < 500; ++k) {
+            for (float t : { 0.f, 13.7f, 999.f, 123456.f }) {
+                const Particle p = particle_at(k, layer, t, 1280.f, 720.f);
+                ASSERT_GE(p.x, 0.f);
+                ASSERT_LT(p.x, 1280.f);
+                ASSERT_GE(p.y, 0.f);
+                ASSERT_LT(p.y, 720.f);
+            }
+        }
+    }
+}
+
+TEST(Particles, Deterministic) {
+    const Particle a = particle_at(42, 1, 77.5f, 1280.f, 720.f);
+    const Particle b = particle_at(42, 1, 77.5f, 1280.f, 720.f);
+    EXPECT_FLOAT_EQ(a.x, b.x);
+    EXPECT_FLOAT_EQ(a.y, b.y);
+    const Particle later = particle_at(42, 1, 78.5f, 1280.f, 720.f);
+    EXPECT_TRUE(later.x != a.x || later.y != a.y) << "particles drift over time";
+}
+
+TEST(Assets, AllShadersExist) {
+    for (const char* name : all_shaders) {
+        const std::string path = std::string(LIFE_SIM_ASSET_DIR) + "/shaders/" + name;
+        std::ifstream f(path);
+        ASSERT_TRUE(f.good()) << path;
+        const std::string src((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        EXPECT_NE(src.find("#version 330"), std::string::npos) << name;
+        EXPECT_NE(src.find("void main"), std::string::npos) << name;
+    }
+}

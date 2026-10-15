@@ -93,9 +93,61 @@ void build_cell_quads(const SimState& s, Lens lens, uint64_t tick, const ForcePa
     for (size_t i = 0; i < s.x.size(); ++i) {
         const float r = s.radius[i];
         const float energy = std::clamp(s.energy[i], 0.f, 1.f);
+        const float fx = s.expr[i][MOTILITY_X] - s.expr[i][MOTILITY_X_NEG];
+        const float fy = s.expr[i][MOTILITY_Y] - s.expr[i][MOTILITY_Y_NEG];
+        const float thrust = lens_value(Lens::Thrust, s, i, tick, f);
+        const bool moving = fx != 0.f || fy != 0.f;
         out[i] = { s.x[i] - r, s.y[i] - r, 2.f * r, cell_colour(lens, s, i, tick, f),
-                   static_cast<uint8_t>(std::lround(energy * 255.f)) };
+                   static_cast<uint8_t>(std::lround(energy * 255.f)),
+                   moving ? std::atan2(fy, fx) * 57.2957795f : 0.f,
+                   static_cast<uint8_t>(std::lround(thrust * 255.f)) };
     }
+}
+
+
+QuadRect tail_quad_rect(const CellQuad& q) {
+    const float r = 0.5f * q.size;
+    return { q.x + r, q.y + r, q.size * tail_extent, q.size };
+}
+
+
+float light_ray_intensity(float depth01, float raw_sun) {
+    const float shallow = 1.f - std::clamp(depth01, 0.f, 1.f);
+    return std::max(raw_sun, 0.f) * shallow * shallow;
+}
+
+
+namespace {
+
+// Small integer hash -> [0, 1). Particles use their own hashing, never the sim's RNG.
+float hash01(uint32_t v) {
+    v ^= v >> 16; v *= 0x7feb352dU;
+    v ^= v >> 15; v *= 0x846ca68bU;
+    v ^= v >> 16;
+    return static_cast<float>(v >> 8) * (1.f / 16777216.f);
+}
+
+float wrap(float v, float extent) {
+    v = std::fmod(v, extent);
+    if (v < 0.f) v += extent;
+    return v >= extent ? 0.f : v;
+}
+
+}
+
+Particle particle_at(int index, int layer, float time, float world_w, float world_h) {
+    const uint32_t key = static_cast<uint32_t>(index) * 4u + static_cast<uint32_t>(layer) * 7919u;
+    const float near = static_cast<float>(layer) / std::max(particle_layers - 1, 1);   // 0 far .. 1 near
+    const float speed = 2.f + 6.f * near;                                               // world units / s
+    const float vx = (hash01(key + 1) - 0.5f) * speed;
+    const float vy = (hash01(key + 2) - 0.3f) * speed * 0.5f;                            // slight sink
+    const float bob = std::sin(time * (0.4f + hash01(key + 3)) + hash01(key + 4) * 6.28f) * (1.f + 2.f * near);
+    return {
+        wrap(hash01(key) * world_w + vx * time, world_w),
+        wrap(hash01(key + 5) * world_h + vy * time + bob, world_h),
+        0.8f + 1.2f * near,
+        0.18f + 0.22f * near,
+    };
 }
 
 
