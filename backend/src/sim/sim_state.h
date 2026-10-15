@@ -8,7 +8,7 @@
 struct SimState {
     std::vector<float> x, y, vx, vy, radius, energy, view_distance, current_sun_intensity;
     std::vector<int> alive;
-    std::vector<uint8_t> r, g, b;
+    std::vector<float> hue;   // lineage colour label in [0,1); renderer-only, the sim never reads it
     std::vector<Genome> genome;      // cold: heritable, dense
     std::vector<CompactGrn> grn;     // hot: compiled from genome by set_genome
     std::vector<std::array<float, max_genome_size>> expr, expr_next;
@@ -27,7 +27,7 @@ void for_each_field(State& s, F&& f) {
     f(s.x); f(s.y); f(s.vx); f(s.vy); f(s.radius); f(s.energy);
     f(s.view_distance); f(s.current_sun_intensity);
     f(s.alive);
-    f(s.r); f(s.g); f(s.b);
+    f(s.hue);
     f(s.genome); f(s.grn);
     f(s.expr); f(s.expr_next);
     f(s.cell_id); f(s.birth_tick);

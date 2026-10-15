@@ -49,35 +49,33 @@ void Renderer::update_camera(float world_w, float world_h) {
 }
 
 
-void Renderer::render(const SimState& state, float world_w, float world_h, float min_depth_light, float sun_intensity) const {
-    ClearBackground(RAYWHITE);
+void Renderer::render(const SimState& state, const RenderView& view) const {
+    ClearBackground({ 14, 16, 22, 255 });
 
     BeginMode2D(camera_);
 
     // --------------------------------------------------------------------- //
-    // ---------------------------DISTRIBUTE LIGHT-------------------------- //
+    // ------------------------------- WATER -------------------------------- //
     // --------------------------------------------------------------------- //
-    int num_sections = world_h;
-    for (int i = 0; i < num_sections; ++i) {
-        float midpoint_y = ((world_h/num_sections) * i + ((world_h/num_sections)/2));
-        float light_intensity = depth_light_at_y(midpoint_y, world_h, min_depth_light) * sun_intensity;
-        const Color channel_color = {
-            static_cast<unsigned char>(std::min(255.f, 40.f * light_intensity)),
-            static_cast<unsigned char>(std::min(255.f, 120.f * light_intensity)),
-            static_cast<unsigned char>(std::min(255.f, 180.f * light_intensity)),
-            255,
-        };
-        DrawRectangle(0, static_cast<int>((world_h/num_sections) * i), static_cast<int>(world_w), static_cast<int>(world_h/num_sections), channel_color);
-    }
-
-    DrawRectangleLines(0, 0, static_cast<int>(world_w), static_cast<int>(world_h), GRAY);
+    // Light falls off linearly with depth, so one vertical gradient is exact: the
+    // day-tinted surface colour at the top, scaled by the depth floor at the bottom.
+    const Rgb tint = water_tint(view.raw_sun);
+    const Color top = { tint.r, tint.g, tint.b, 255 };
+    const Color bottom = {
+        static_cast<unsigned char>(tint.r * view.min_depth_light),
+        static_cast<unsigned char>(tint.g * view.min_depth_light),
+        static_cast<unsigned char>(tint.b * view.min_depth_light),
+        255,
+    };
+    DrawRectangleGradientV(0, 0, static_cast<int>(view.world_width), static_cast<int>(view.world_height), top, bottom);
+    DrawRectangleLines(0, 0, static_cast<int>(view.world_width), static_cast<int>(view.world_height), GRAY);
 
     // --------------------------------------------------------------------- //
-    // ---------------------------RENDER CELLS------------------------------ //
+    // ------------------------------- CELLS -------------------------------- //
     // --------------------------------------------------------------------- //
     for (size_t i = 0; i < state.x.size(); ++i) {
-        Color c = { state.r[i], state.g[i], state.b[i], 255 };
-        DrawCircleV({ state.x[i], state.y[i] }, state.radius[i], c);
+        const Rgb c = cell_colour(view.lens, state, i, view.tick, view.forces);
+        DrawCircleV({ state.x[i], state.y[i] }, state.radius[i], { c.r, c.g, c.b, 255 });
     }
     EndMode2D();
 }

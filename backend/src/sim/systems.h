@@ -23,6 +23,7 @@ struct ReproductionParams {
     float divide_energy_min = 0.6f;   // can't divide below this
     float division_cost = 0.05f;      // paid before the split: (energy - cost) / 2 each
     size_t population_cap = 20000;    // TEMPORARY until step 4 makes space limiting
+    float hue_drift_sigma = 0.015f;   // lineage colour drift per division (fraction of the colour wheel)
 };
 
 void init_cells(SimState& state, std::mt19937& generator, int num_cells, float world_height, float world_width, float radius_max, float dt, const GenomeParams& genome_params);

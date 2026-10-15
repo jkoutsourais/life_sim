@@ -58,6 +58,7 @@ backend/
   src/sim/           the simulation — no graphics, no raylib
   src/app/           raylib/ImGui dev app; reads sim state, never writes it
   src/inspect/       inspector logic the app draws (graphics-free, tested)
+  src/look/          colour lenses + water tint (graphics-free, tested)
   tests/             GoogleTest suite, one file per area
   bench/             life_sim_bench: headless timings + growth exponents -> JSON
 ```

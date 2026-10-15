@@ -33,6 +33,7 @@ int main(int argc, char** argv) {
     FrameHistory frame_history;
     InspectorState inspector;
     Tool tool = Tool::Select;
+    Lens lens = Lens::Lineage;
     float profiler_bar_height = 0.f;
     bool crosshair_shown = false;
     const auto after_tick = [&] { inspector_after_tick(inspector, sim.state, sim.tick); };
@@ -74,6 +75,7 @@ int main(int argc, char** argv) {
         if (!io.WantTextInput) {
             if (IsKeyPressed(KEY_V)) tool = Tool::Select;
             if (IsKeyPressed(KEY_I)) tool = Tool::Inspect;
+            if (IsKeyPressed(KEY_C)) lens = next_lens(lens);
             if (IsKeyPressed(KEY_E)) {
                 switch (escape_action(inspector.focused_pin, inspector.pins[0].id.has_value(), inspector.pins[1].id.has_value())) {
                     case EscapeAction::CloseInspect: inspector.pins[0].clear(); inspector.follow = false; break;
@@ -103,7 +105,9 @@ int main(int argc, char** argv) {
         {
             LIFE_SIM_ZONE("render");
             const ProfileClock::time_point start = ProfileClock::now();
-            renderer.render(sim.state, sim.world_width, sim.world_height, sim.min_depth_light, sim.sun_intensity);
+            const RenderView view = { sim.world_width, sim.world_height, sim.min_depth_light, sim.raw_sun,
+                                      sim.tick, lens, sim.force_params };
+            renderer.render(sim.state, view);
             BeginMode2D(renderer.camera());
             draw_inspector_world(inspector, sim.state);
             EndMode2D();
@@ -125,6 +129,28 @@ int main(int argc, char** argv) {
             ImGui::BeginDisabled(fast_forward);
             ImGui::SliderFloat("time scale", &sim.time_scale, 0.f, 100.f);
             ImGui::EndDisabled();
+            ImGui::SeparatorText("colour by (C)");
+            if (ImGui::BeginCombo("##lens", lens_name(lens))) {
+                for (int k = 0; k < static_cast<int>(Lens::Count); ++k) {
+                    const Lens option = static_cast<Lens>(k);
+                    if (ImGui::Selectable(lens_name(option), option == lens)) lens = option;
+                }
+                ImGui::EndCombo();
+            }
+            if (lens != Lens::Lineage) {
+                // legend: the shared dark -> bright ramp
+                const ImVec2 p = ImGui::GetCursorScreenPos();
+                const float w = ImGui::GetContentRegionAvail().x;
+                ImDrawList* draw = ImGui::GetWindowDrawList();
+                for (int k = 0; k < 32; ++k) {
+                    const Rgb c = lens_gradient(k / 31.f);
+                    draw->AddRectFilled(ImVec2(p.x + w * k / 32.f, p.y), ImVec2(p.x + w * (k + 1) / 32.f + 1.f, p.y + 8.f),
+                                        IM_COL32(c.r, c.g, c.b, 255));
+                }
+                ImGui::Dummy(ImVec2(w, 10.f));
+            }
+            ImGui::TextDisabled("%s", lens_legend(lens));
+            ImGui::Separator();
             ImGui::TextDisabled("I: inspect tool   V: select tool   E: back out");
             ImGui::End();
             draw_inspector_panels(inspector, sim);

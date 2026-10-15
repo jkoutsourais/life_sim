@@ -32,7 +32,7 @@ void Simulation::tick_once()
 
     float t = static_cast<float>(tick) * dt;
 
-    const float raw_sun = std::sin((2.f * 3.14159265f * t) / day_period);
+    raw_sun = std::sin((2.f * 3.14159265f * t) / day_period);
     sun_intensity = min_sun_intensity
         + (1.f - min_sun_intensity) * std::max(0.f, raw_sun);
 

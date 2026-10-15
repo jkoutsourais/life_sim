@@ -52,6 +52,11 @@ add_library(life_sim_inspect STATIC src/inspect/inspect.cpp)
 target_include_directories(life_sim_inspect PUBLIC src/inspect)
 target_link_libraries(life_sim_inspect PUBLIC life_sim_core)
 
+# --- look: colours, lenses, water tint (graphics-free so it can be tested) ---
+add_library(life_sim_look STATIC src/look/look.cpp)
+target_include_directories(life_sim_look PUBLIC src/look)
+target_link_libraries(life_sim_look PUBLIC life_sim_core)
+
 # --- headless benchmark (per-commit perf report; see docs/gates/01b-perf-report.md) ---
 add_library(life_sim_bench_lib STATIC bench/bench.cpp)
 target_include_directories(life_sim_bench_lib PUBLIC bench)
@@ -97,7 +102,7 @@ if (LIFE_SIM_BUILD_APP)
         src/app/profiler_panel.cpp
         src/app/inspector_panel.cpp
         src/app/toolbar.cpp)
-    target_link_libraries(life_sim PRIVATE life_sim_core life_sim_inspect raylib imgui_rl)
+    target_link_libraries(life_sim PRIVATE life_sim_core life_sim_inspect life_sim_look raylib imgui_rl)
 endif()
 
 # --- tests ---

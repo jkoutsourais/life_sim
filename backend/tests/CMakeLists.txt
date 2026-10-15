@@ -32,8 +32,9 @@ add_executable(life_sim_tests
     test_motility_cost.cpp
     test_photosynthesis.cpp
     test_mutation.cpp
-    test_division.cpp)
-target_link_libraries(life_sim_tests PRIVATE life_sim_core life_sim_bench_lib life_sim_inspect GTest::gtest_main)
+    test_division.cpp
+    test_look.cpp)
+target_link_libraries(life_sim_tests PRIVATE life_sim_core life_sim_bench_lib life_sim_inspect life_sim_look GTest::gtest_main)
 
 gtest_discover_tests(life_sim_tests DISCOVERY_MODE PRE_TEST)
 

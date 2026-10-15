@@ -4,6 +4,7 @@
 #include <Eigen/Dense>
 #include <cmath>
 
+#include "colour.h"
 #include "sim_state.h"
 #include "systems.h"
 
@@ -18,9 +19,7 @@ void init_cells(SimState& state, std::mt19937& generator, int num_cells, float w
     std::uniform_real_distribution<float> distribution_energy(.5, 1);
     std::uniform_real_distribution<float> distribution_radius(radius_max/10, radius_max);
     std::uniform_real_distribution<float> distribution_view_distance(0, 100);
-    std::uniform_int_distribution<int> distribution_r(0, 255);
-    std::uniform_int_distribution<int> distribution_g(0, 255);
-    std::uniform_int_distribution<int> distribution_b(0, 255);
+    std::uniform_real_distribution<float> distribution_hue(0.f, 1.f);
 
 
     for (int c = 0; c < num_cells; c++) {
@@ -30,9 +29,7 @@ void init_cells(SimState& state, std::mt19937& generator, int num_cells, float w
         state.energy[i] = distribution_energy(generator);
         state.radius[i] = distribution_radius(generator);
         state.view_distance[i] = distribution_view_distance(generator);
-        state.r[i] = static_cast<uint8_t>(distribution_r(generator));
-        state.g[i] = static_cast<uint8_t>(distribution_g(generator));
-        state.b[i] = static_cast<uint8_t>(distribution_b(generator));
+        state.hue[i] = distribution_hue(generator);
         set_genome(state, i, make_genome(generator, dt, genome_params));
     }
 }
@@ -65,7 +62,7 @@ void print_cells(SimState& state) {
         std::cout << "Velocity " << i << ": (" << state.vx[i] << ", " << state.vy[i] << ")" << std::endl;
         std::cout << "Radius " << i << ": " << state.radius[i] << std::endl;
         std::cout << "View Distance " << i << ": " << state.view_distance[i] << std::endl;
-        std::cout << "Color " << i << ": (" << +state.r[i] << ", " << +state.g[i] << ", " << +state.b[i] << ")" << std::endl;
+        std::cout << "Hue " << i << ": " << state.hue[i] << std::endl;
         std::cout << "Energy " << i << ": " << state.energy[i] << std::endl;
     }
 }
@@ -171,9 +168,8 @@ void apply_division(SimState& state, const ReproductionParams& r, const Mutation
         state.y[d] = state.y[i] + std::sin(angle) * state.radius[i];
         state.radius[d] = state.radius[i];
         state.view_distance[d] = state.view_distance[i];
-        state.r[d] = state.r[i];
-        state.g[d] = state.g[i];
-        state.b[d] = state.b[i];
+        CellRng colour_rng(seed, state.cell_id[i], tick, RNG_OP_COLOUR);
+        state.hue[d] = wrap_hue(state.hue[i] + r.hue_drift_sigma * colour_rng.normal());
         state.energy[d] = each;
 
         // inherit + mutate

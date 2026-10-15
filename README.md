@@ -15,6 +15,7 @@ by its own small recurrent gene regulatory network (GRN) built from its genome.
 backend/src/sim/   simulation core (library, no graphics)
 backend/src/app/   raylib + ImGui dev app
 backend/src/inspect/  inspector logic (picking, selection; graphics-free, tested)
+backend/src/look/  colour lenses + water tint (graphics-free, tested)
 backend/tests/     GoogleTest suite
 backend/bench/     headless benchmark (per-commit perf report)
 tools/             perf report script (Python)
@@ -51,6 +52,7 @@ push and pull request.
 | Left click (Inspect tool) | Inspect a cell (click empty water to clear) |
 | Shift + left click (Inspect tool) | Add a cell: fills inspect, then compare (max 2) |
 | `E` | Back out: close focused panel, then compare, then inspect, then switch to Select |
+| `C` | Cycle colour-by lens (lineage, energy, photosynthesis, thrust, age, internal genes) |
 | `F` | Toggle fast-forward (as many ticks as fit in a frame) |
 | `F1` | Toggle ImGui overlay |
 

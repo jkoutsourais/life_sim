@@ -29,6 +29,7 @@ class Simulation{
         float day_period = 60.f;
         float upkeep_rate = dt / (2 * day_period);
         float sun_intensity = 0;
+        float raw_sun = 0;   // sin of the day cycle, -1..1 (night < 0); the renderer's water tint reads it
         float min_depth_light = 0.2f;
         float min_sun_intensity = 0.5f;
         bool profiling = true;   // in-app timings; Tracy zones are controlled at build time
