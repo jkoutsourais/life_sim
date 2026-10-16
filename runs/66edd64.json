@@ -1,0 +1,24 @@
+{
+  "commit": "66edd64",
+  "warmup_ticks": 60,
+  "measured_ticks": 300,
+  "seed": 42,
+  "sizes": [1000, 4000, 16000, 64000, 128000],
+  "cells_end": [1000, 4000, 16000, 64000, 128000],
+  "tick": {"median_us": [297.165, 1967.29, 15620.4, 208105, 730607], "exponent": 1.61806},
+  "systems": [
+    {"name": "build_spatial_hash", "parent": null, "median_us": [57.878, 599.961, 5244.74, 84263.4, 312214], "exponent": 1.76877},
+    {"name": "update_cell_light", "parent": null, "median_us": [25.528, 94.777, 458.541, 3119.09, 7363.45], "exponent": 1.18385},
+    {"name": "update_grn", "parent": null, "median_us": [144.105, 596.094, 3846.83, 18616, 37343], "exponent": 1.16909},
+    {"name": "update_grn:sense", "parent": "update_grn", "median_us": [1.172, 8.932, 52.683, 254.065, 496.138], "exponent": 1.24446},
+    {"name": "update_grn:weighted_sum", "parent": "update_grn", "median_us": [55.784, 226.378, 1409.88, 6004.11, 12006.3], "exponent": 1.12633},
+    {"name": "update_grn:activate", "parent": "update_grn", "median_us": [72.0295, 296.664, 2121.79, 11331.3, 22808.7], "exponent": 1.21757},
+    {"name": "update_grn:swap", "parent": "update_grn", "median_us": [14.8275, 59.626, 244.291, 1008.43, 2010.89], "exponent": 1.01386},
+    {"name": "apply_photosynthesis", "parent": null, "median_us": [1.553, 18.6495, 73.623, 536.958, 1172.58], "exponent": 1.33554},
+    {"name": "update_physics", "parent": null, "median_us": [60.0625, 622.012, 5819.1, 100877, 371169], "exponent": 1.80239},
+    {"name": "apply_energy_upkeep", "parent": null, "median_us": [2.595, 19.156, 115.085, 416.804, 828.854], "exponent": 1.1782},
+    {"name": "apply_division", "parent": null, "median_us": [0.04, 0.04, 0.19, 0.3255, 0.291], "exponent": 0.495887},
+    {"name": "resolve_world_bounds", "parent": null, "median_us": [2.2045, 8.446, 32.1705, 121.603, 250.143], "exponent": 0.971261},
+    {"name": "remove_dead_cells", "parent": null, "median_us": [0.411, 1.423, 6.3615, 22.3365, 44.493], "exponent": 0.971736}
+  ]
+}
