@@ -47,6 +47,7 @@ std::string gene_name(int slot) {
         case LIGHT:          return "light";
         case ENERGY:         return "energy";
         case DEPTH:          return "depth";
+        case CROWDING:       return "crowding";
         case MOTILITY_X:     return "motility_x+";
         case MOTILITY_X_NEG: return "motility_x-";
         case MOTILITY_Y:     return "motility_y+";
@@ -75,6 +76,9 @@ std::string gene_description(int slot) {
         case DEPTH:
             return "Input. Vertical position: 0 = surface, 1 = floor. Lets the network tell "
                    "'deep' apart from 'night', which both mean low light.";
+        case CROWDING:
+            return "Input. How hard neighbours press on this cell (0 = alone, 1 = packed in). "
+                   "Lets the network react to crowds: spread out, or divide less.";
         case MOTILITY_X:
             return "Output. Pushes the cell right. Net sideways thrust = (x+ - x-) x thrust_scale, "
                    "so the pair can push either way or hold still.";

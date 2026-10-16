@@ -98,12 +98,12 @@ void remove_dead_cells(SimState& state) {
 
 // Overdamped (low Reynolds number) motion: a cell in water has no meaningful
 // momentum, so velocity is force / drag each tick and stops when thrust stops.
-void update_physics(SimState& state, float dt, const ForceParams& forces) {
+void update_physics(SimState& state, float dt, const ForceParams& forces, const SpatialHash* hash) {
     EigenMapState m(state);
     if (m.n == 0) return;
 
     // (1) forces -> velocity (and the energy that thrust costs)
-    accumulate_forces(state, forces, dt);
+    accumulate_forces(state, forces, dt, hash);
 
     // (2) drift to the new position
     m.x.array() += m.vx.array() * dt;
@@ -134,13 +134,58 @@ float depth_light_at_y(float y, float world_height, float min_depth_light) {
     return min_depth_light + (1.f - min_depth_light) * t;
 }
 
-void update_cell_light(SimState& state, float sun_intensity, float world_height, float min_depth_light) {
+void update_cell_light(SimState& state, float sun_intensity, float world_height, float min_depth_light,
+                       const SpatialHash* hash, float shade_strength) {
     const size_t n = state.x.size();
     if (n == 0) return;
 
     for (size_t i = 0; i < n; ++i) {
         state.current_sun_intensity[i] =
             sun_intensity * depth_light_at_y(state.y[i], world_height, min_depth_light);
+    }
+    if (!hash || shade_strength <= 0.f) return;
+
+    // Shading: walk each grid column top to bottom; every cell above casts a shadow
+    // proportional to its width across the column. light *= exp(-k * cover_above).
+    const SpatialHash& h = *hash;
+    std::vector<uint32_t> column;
+    for (int col = 0; col < h.cols; ++col) {
+        column.clear();
+        for (int row = 0; row < h.rows; ++row) {
+            const int b = row * h.cols + col;
+            column.insert(column.end(), h.items.begin() + h.start[b], h.items.begin() + h.start[b + 1]);
+        }
+        std::stable_sort(column.begin(), column.end(), [&](uint32_t a, uint32_t b) {
+            return state.y[a] < state.y[b] || (state.y[a] == state.y[b] && state.cell_id[a] < state.cell_id[b]);
+        });
+        float cover = 0.f;
+        float cover_at_y = 0.f, last_y = -1.f;
+        for (uint32_t i : column) {
+            if (state.y[i] != last_y) {   // cells at exactly the same depth don't shade each other
+                cover_at_y = cover;
+                last_y = state.y[i];
+            }
+            state.current_sun_intensity[i] *= std::exp(-shade_strength * cover_at_y);
+            cover += 2.f * state.radius[i] / h.bucket;
+        }
+    }
+}
+
+
+// How hard neighbours press on each cell: sum of overlap fractions with touching
+// neighbours (overlap / combined radii), clamped to 1. Fed to the GRN as CROWDING.
+void compute_crowding(SimState& state, const SpatialHash& hash) {
+    const size_t n = state.x.size();
+    for (size_t i = 0; i < n; ++i) {
+        float pressure = 0.f;
+        for_each_candidate(hash, state, i, [&](size_t j) {
+            const float dx = state.x[i] - state.x[j], dy = state.y[i] - state.y[j];
+            const float reach = state.radius[i] + state.radius[j];
+            const float d2 = dx * dx + dy * dy;
+            if (d2 >= reach * reach) return;
+            pressure += (reach - std::sqrt(d2)) / reach;
+        });
+        state.crowding[i] = std::min(pressure, 1.f);
     }
 }
 
@@ -228,6 +273,7 @@ void update_grn(SimState& state, float world_height, float dt, TickProfile* prof
             state.expr[i][LIGHT] = state.current_sun_intensity[i];
             state.expr[i][ENERGY] = std::clamp(state.energy[i], 0.f, 1.f);
             state.expr[i][DEPTH] = state.y[i] / world_height;
+            state.expr[i][CROWDING] = state.crowding[i];
         }
     }
 
@@ -296,7 +342,7 @@ void update_grn(SimState& state, float world_height, float dt, TickProfile* prof
 
 // Velocity from force, and movement cost: the cell pays for the thrust it *commands*
 // (|F|, Euclidean), not for how fast it ends up going — so size doesn't change the bill.
-void accumulate_forces(SimState& state, const ForceParams& forces, float dt) {
+void accumulate_forces(SimState& state, const ForceParams& forces, float dt, const SpatialHash* hash) {
     const size_t n = state.x.size();
     for (size_t i = 0; i < n; ++i) {
         float fx = 0.f;
@@ -305,10 +351,35 @@ void accumulate_forces(SimState& state, const ForceParams& forces, float dt) {
         fx += (state.expr[i][MOTILITY_X] - state.expr[i][MOTILITY_X_NEG]) * forces.thrust_scale;
         fy += (state.expr[i][MOTILITY_Y] - state.expr[i][MOTILITY_Y_NEG]) * forces.thrust_scale;
 
-        // movement cost: thrust only; soft repulsion / bond springs (future) are free
+        // movement cost: thrust only; repulsion and (future) bond springs are free
         state.energy[i] -= forces.motility_cost_rate * std::sqrt(fx * fx + fy * fy) * dt;
 
-        // (future) soft repulsion, bond springs add their terms here
+        // soft repulsion: a spring on each overlap pushes this cell away from its neighbour.
+        // Reads positions only (gather), so every cell's force is independent of order.
+        if (hash) {
+            for_each_candidate(*hash, state, i, [&](size_t j) {
+                float dx = state.x[i] - state.x[j], dy = state.y[i] - state.y[j];
+                const float reach = state.radius[i] + state.radius[j];
+                const float d2 = dx * dx + dy * dy;
+                if (d2 >= reach * reach) return;
+                float d = std::sqrt(d2);
+                if (d < 1e-6f) {
+                    // exactly coincident: split along a direction fixed by the pair's ids
+                    const uint64_t lo = std::min(state.cell_id[i], state.cell_id[j]);
+                    const uint64_t hi = std::max(state.cell_id[i], state.cell_id[j]);
+                    const float angle = CellRng(lo, hi, 0, RNG_OP_DIVIDE).uniform() * 6.28318530718f;
+                    const float sign = state.cell_id[i] == lo ? 1.f : -1.f;
+                    dx = sign * std::cos(angle);
+                    dy = sign * std::sin(angle);
+                    d = 1.f;
+                }
+                const float push = forces.repulsion_stiffness * (reach - std::sqrt(d2));
+                fx += push * dx / d;
+                fy += push * dy / d;
+            });
+        }
+
+        // (future) bond springs add their terms here
 
         const float drag = forces.drag_coefficient * state.radius[i];
         state.vx[i] = fx / drag;

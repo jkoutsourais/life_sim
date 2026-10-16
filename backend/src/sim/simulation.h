@@ -15,8 +15,8 @@ class Simulation{
         float dt = 1.0f / 60.f;
         uint64_t seed;
         std::mt19937 rng;   // init / serial fallback only — per-cell randomness uses CellRng (rng.h)
-        float world_width = 1280.f;
-        float world_height = 720.f;
+        float world_width = 2560.f;
+        float world_height = 1440.f;
         float cell_radius_max = 20.f;
         ForceParams force_params;
         GenomeParams genome_params;
@@ -33,7 +33,9 @@ class Simulation{
         float min_depth_light = 0.2f;
         float min_sun_intensity = 0.5f;
         bool profiling = true;   // in-app timings; Tracy zones are controlled at build time
-        TickProfile profile;     // written by tick_once, read by the panel — never by the sim
+        TickProfile profile;
+        SpatialHash hash;        // scratch: rebuilt at the start of every tick
+        float shade_strength = 0.4f;   // how much each cell's width above dims the light below     // written by tick_once, read by the panel — never by the sim
 
 
         explicit Simulation(int cell_count, uint32_t seed);

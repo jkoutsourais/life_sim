@@ -38,7 +38,7 @@ TEST_F(MakeGenome, ActivatesUsedIoAndRequestedInternalsOnly) {
     const Genome g = make_genome(gen, dt, params);
 
     for (int j = INPUT_START; j < INPUT_START + INPUT_COUNT; ++j) {
-        EXPECT_EQ(g.node_active[j], j <= DEPTH) << "input slot " << j;
+        EXPECT_EQ(g.node_active[j], j < INPUT_USED_END) << "input slot " << j;
     }
     for (int j = OUTPUT_START; j < OUTPUT_START + OUTPUT_COUNT; ++j) {
         EXPECT_EQ(g.node_active[j], j < OUTPUT_USED_END) << "output slot " << j;

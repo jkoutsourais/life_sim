@@ -17,7 +17,8 @@ const int max_genome_size = 40;
 
 // Inputs — clamped from the world each tick. Unused reserved slots stay at 0.
 const int INPUT_START = 0, INPUT_COUNT = 8;
-const int LIGHT = 0, ENERGY = 1, DEPTH = 2;
+const int LIGHT = 0, ENERGY = 1, DEPTH = 2, CROWDING = 3;
+const int INPUT_USED_END = CROWDING + 1;
 
 // Outputs — read as phenotype. Unused reserved slots are node-inactive.
 const int OUTPUT_START = INPUT_START + INPUT_COUNT, OUTPUT_COUNT = 16;
@@ -139,7 +140,7 @@ inline Genome make_genome(std::mt19937& generator, float dt, const GenomeParams&
 
     // nodes: used inputs + used outputs + a few free internal genes
     g.node_active.reset();
-    for (int j = LIGHT; j <= DEPTH; ++j) g.node_active.set(j);
+    for (int j = INPUT_START; j < INPUT_USED_END; ++j) g.node_active.set(j);
     for (int j = OUTPUT_START; j < OUTPUT_USED_END; ++j) g.node_active.set(j);
     for (int k = 0; k < std::min(params.initial_internal_active, INTERNAL_COUNT); ++k) {
         g.node_active.set(INTERNAL_START + k);

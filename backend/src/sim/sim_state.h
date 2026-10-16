@@ -7,6 +7,7 @@
 
 struct SimState {
     std::vector<float> x, y, vx, vy, radius, energy, view_distance, current_sun_intensity;
+    std::vector<float> crowding;   // 0..1, how hard neighbours press on this cell (sensed by the GRN)
     std::vector<int> alive;
     std::vector<float> hue;   // lineage colour label in [0,1); renderer-only, the sim never reads it
     std::vector<Genome> genome;      // cold: heritable, dense
@@ -25,7 +26,7 @@ struct SimState {
 template <typename State, typename F>
 void for_each_field(State& s, F&& f) {
     f(s.x); f(s.y); f(s.vx); f(s.vy); f(s.radius); f(s.energy);
-    f(s.view_distance); f(s.current_sun_intensity);
+    f(s.view_distance); f(s.current_sun_intensity); f(s.crowding);
     f(s.alive);
     f(s.hue);
     f(s.genome); f(s.grn);

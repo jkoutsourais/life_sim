@@ -4,10 +4,12 @@
 #include "mutation.h"
 #include "profile.h"
 #include "sim_state.h"
+#include "spatial_hash.h"
 
 struct ForceParams {
     float thrust_scale = 300.f;
     float drag_coefficient = 0.5f;   // Stokes-like: drag = drag_coefficient * radius
+    float repulsion_stiffness = 15.f;   // force per unit of overlap (two overlapped cells part in ~0.5 s)
     float motility_cost_rate = 1.25e-4f;   // energy per unit of commanded thrust per second (full thrust ~5x upkeep)
 };
 
@@ -22,7 +24,7 @@ struct MetabolismParams {
 struct ReproductionParams {
     float divide_energy_min = 0.6f;   // can't divide below this
     float division_cost = 0.05f;      // paid before the split: (energy - cost) / 2 each
-    size_t population_cap = 20000;    // TEMPORARY until step 4 makes space limiting
+    size_t population_cap = 250000;   // safety cap only (RAM); space and light limit the population
     float hue_drift_sigma = 0.015f;   // lineage colour drift per division (fraction of the colour wheel)
 };
 
@@ -30,14 +32,17 @@ void init_cells(SimState& state, std::mt19937& generator, int num_cells, float w
 size_t add_cell(SimState& state, uint64_t tick);
 void set_genome(SimState& state, size_t index, const Genome& genome);   // keeps genome + compiled grn in sync
 void print_cells(SimState& state);
-void accumulate_forces(SimState& state, const ForceParams& forces, float dt);
-void update_physics(SimState& state, float dt, const ForceParams& forces);
+void accumulate_forces(SimState& state, const ForceParams& forces, float dt, const SpatialHash* hash = nullptr);
+void update_physics(SimState& state, float dt, const ForceParams& forces, const SpatialHash* hash = nullptr);
 void resolve_world_bounds(SimState& state, float world_height, float world_width);
 void remove_cell(SimState& state, size_t index_to_remove);
 void remove_dead_cells(SimState& state);
 void apply_energy_upkeep(SimState& state, float upkeep_rate, const MetabolismParams& metabolism, float dt);
 void apply_division(SimState& state, const ReproductionParams& repro, const MutationParams& mutation, uint64_t seed, uint64_t tick, float dt);
 float depth_light_at_y(float y, float world_height, float min_depth_light);
-void update_cell_light(SimState& state, float sun_intensity, float world_height, float min_depth_light);
+// hash + shade_strength > 0: cells above (same grid column) dim the light reaching cells below.
+void update_cell_light(SimState& state, float sun_intensity, float world_height, float min_depth_light,
+                       const SpatialHash* hash = nullptr, float shade_strength = 0.f);
+void compute_crowding(SimState& state, const SpatialHash& hash);
 void apply_photosynthesis(SimState& state, const MetabolismParams& metabolism, float dt);
 void update_grn(SimState& state, float world_height, float dt, TickProfile* prof = nullptr);   // prof: optional sub-part timings

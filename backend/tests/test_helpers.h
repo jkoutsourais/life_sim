@@ -12,7 +12,7 @@ inline Genome make_blank_genome(float tau = 1.f) {
     g.tau.fill(tau);
     g.conn_active.reset();
     g.node_active.reset();
-    for (int j = LIGHT; j <= DEPTH; ++j) g.node_active.set(j);
+    for (int j = INPUT_START; j < INPUT_USED_END; ++j) g.node_active.set(j);
     for (int j = 0; j < max_genome_size; ++j) g.gene_id[j] = static_cast<uint32_t>(j);
     g.photo_capacity = 1.f;
     rebuild_derived(g);

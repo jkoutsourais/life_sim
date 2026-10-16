@@ -60,7 +60,7 @@ private:
 
     static constexpr float kZoomMin = 0.1f;
     static constexpr float kZoomMax = 8.0f;
-    static constexpr float kTrailScale = 2.f;       // trail texture pixels per world unit
+    static constexpr float kTrailScale = 1.f;       // trail texture pixels per world unit
     static constexpr float kTrailHalfLife = 0.25f;  // seconds for a trail to fade to half
     static constexpr float kVignette = 0.35f;
 };

@@ -37,14 +37,17 @@ void Simulation::tick_once()
         + (1.f - min_sun_intensity) * std::max(0.f, raw_sun);
 
 
+    { PROFILE_SYSTEM(prof, SYS_HASH, "build_spatial_hash");
+      build_spatial_hash(hash, state, world_width, world_height, 2.f * cell_radius_max);
+      compute_crowding(state, hash); }
     { PROFILE_SYSTEM(prof, SYS_LIGHT, "update_cell_light");
-      update_cell_light(state, sun_intensity, world_height, min_depth_light); }
+      update_cell_light(state, sun_intensity, world_height, min_depth_light, &hash, shade_strength); }
     { PROFILE_SYSTEM(prof, SYS_GRN, "update_grn");
       update_grn(state, world_height, dt, prof); }
     { PROFILE_SYSTEM(prof, SYS_PHOTO, "apply_photosynthesis");
       apply_photosynthesis(state, metabolism, dt); }
     { PROFILE_SYSTEM(prof, SYS_PHYSICS, "update_physics");   // includes movement cost
-      update_physics(state, dt, force_params); }
+      update_physics(state, dt, force_params, &hash); }
     { PROFILE_SYSTEM(prof, SYS_UPKEEP, "apply_energy_upkeep");   // after physics: one death check sees both costs
       apply_energy_upkeep(state, upkeep_rate, metabolism, dt); }
     { PROFILE_SYSTEM(prof, SYS_DIVIDE, "apply_division");   // after the death check: only the living divide

@@ -40,7 +40,7 @@ TEST(Grn, ReservedInputsStayZero) {
     add_test_cell(s, 50.f, 50.f, make_blank_genome());
     s.current_sun_intensity[0] = 1.f;
     for (int t = 0; t < 10; ++t) update_grn(s, world_h, dt);
-    for (int j = DEPTH + 1; j < INPUT_START + INPUT_COUNT; ++j) {
+    for (int j = INPUT_USED_END; j < INPUT_START + INPUT_COUNT; ++j) {
         EXPECT_FLOAT_EQ(s.expr[0][j], 0.f) << "reserved input " << j;
     }
 }

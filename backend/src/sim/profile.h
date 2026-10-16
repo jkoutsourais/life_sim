@@ -21,6 +21,7 @@
 // profile_system_parent; their time is *inside* the parent's, never added on top.
 // Adding a system = add it here, to profile_system_name, and (if a sub-part) the parent.
 enum ProfileSystem : int {
+    SYS_HASH,
     SYS_LIGHT,
     SYS_GRN,
         SYS_GRN_SENSE,
@@ -38,6 +39,7 @@ enum ProfileSystem : int {
 
 inline const char* profile_system_name(int system) {
     switch (system) {
+        case SYS_HASH:         return "build_spatial_hash";
         case SYS_LIGHT:        return "update_cell_light";
         case SYS_GRN:          return "update_grn";
         case SYS_GRN_SENSE:    return "update_grn:sense";
