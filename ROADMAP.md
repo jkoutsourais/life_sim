@@ -1060,6 +1060,45 @@ particles, bloom/vignette) is **step 3V**. What remains here needs later steps:
 - **Multi-renderer coexistence** — dev raylib + future web + optional PNG dump
   all attach to one `Simulation`.
 
+---
+
+## Parallel track — readability (understanding what evolved)
+
+The sim produces lineages and behaviours faster than anyone can read them. This
+track makes "who is related, and what do they do?" answerable at a glance — for
+you now and for future users (curation, public mode). All of it **reads** the sim;
+none of it changes behaviour. Pick items up between roadmap steps.
+
+- **R-1. Named clades.** Periodically cluster genomes (posthoc — the roadmap's
+  "species are clustering, never an enum"). The top N clades get distinct,
+  *stable* colours (a categorical palette, not a hue random walk) and a legend
+  with counts. A clade keeps its colour/ID across re-clusterings by matching to
+  the previous clustering. New lens: **clade**.
+- **R-2. Family highlight.** Select a cell → its relatives light up, everyone else
+  dims (slider: how far back to count as family — siblings → whole clade).
+  Needs a heritable `parent_id` per cell plus a compact birth record (parent,
+  tick) — cheap, and the seed of a phylogeny later.
+- **R-3. Trait sliders.** Each cell (and each clade, averaged) shown as a set of
+  sliders between two poles, **measured from behaviour** over a recent window,
+  not read off weights. First set:
+  - photosynthesis: *rarely* ↔ *flat out* (mean output)
+  - light seeking: *ignores light* ↔ *follows the sun* (how depth tracks light)
+  - activity: *drifter* ↔ *restless* (mean thrust)
+  - reproduction: *slow* ↔ *prolific* (divisions per day)
+  - crowd response: *packs in* ↔ *spreads out* (thrust vs crowding)
+  - brain: *lean* ↔ *complex* (internal genes + connections)
+  Lives in the inspector (per cell) and the clade legend (per clade).
+- **R-4. Population dashboard.** A panel over time: stacked area of clade sizes
+  (who's winning, when lineages split or die), plus trait-slider distributions
+  for the whole population (histograms) so you can watch traits shift as
+  selection works. Data sampled every N ticks into a ring buffer app-side.
+
+Order suggestion: R-2 (needs only `parent_id`) → R-1 (clustering) → R-3 → R-4
+(builds on clades + traits).
+
+Later ideas, not planned: a phylogeny tree panel; colour from a genome
+fingerprint; trait glyphs on the cell itself; a one-line hover card.
+
 **Optional observability aside:** a one-key CSV snapshot (one row per cell) and
 a throwaway Python scatter plotter become genuinely useful once energy-balance
 and persistence tuning (steps 2–3, 7) gets fiddly. Not a gate — add it the first
