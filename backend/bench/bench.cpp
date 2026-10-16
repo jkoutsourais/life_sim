@@ -1,9 +1,17 @@
+#include <cmath>
 #include <cstdio>
 #include <sstream>
 
 #include "bench.h"
 #include "bench_stats.h"
 #include "simulation.h"
+
+
+BenchWorld bench_world_for(int cells) {
+    const float area = static_cast<float>(cells) * bench_area_per_cell;
+    const float width = std::sqrt(area * 16.f / 9.f);
+    return { width, width * 9.f / 16.f };
+}
 
 
 BenchResult run_bench(const std::vector<int>& sizes, int warmup_ticks, int measured_ticks, uint32_t seed) {
@@ -13,7 +21,8 @@ BenchResult run_bench(const std::vector<int>& sizes, int warmup_ticks, int measu
     result.seed = seed;
 
     for (int cells : sizes) {
-        Simulation sim(cells, seed);
+        const BenchWorld world = bench_world_for(cells);
+        Simulation sim(cells, seed, world.width, world.height);
         sim.reproduction.population_cap = 0;   // fixed N: births would blur the per-size timings
         for (int t = 0; t < warmup_ticks; ++t) sim.tick_once();
 

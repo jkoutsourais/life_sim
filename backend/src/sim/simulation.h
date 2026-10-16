@@ -39,6 +39,7 @@ class Simulation{
 
 
         explicit Simulation(int cell_count, uint32_t seed);
+        Simulation(int cell_count, uint32_t seed, float world_width, float world_height);
 
         // real-time: advances by dt * time_scale. after_tick (optional) runs after every tick —
         // observers like the inspector use it; it must only read state.

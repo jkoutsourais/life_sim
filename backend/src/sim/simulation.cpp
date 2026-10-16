@@ -11,6 +11,13 @@ Simulation::Simulation(int cell_count, uint32_t seed) : seed(seed), rng(seed)
     init_cells(state, rng, cell_count, world_height, world_width, cell_radius_max, dt, genome_params);
 }
 
+Simulation::Simulation(int cell_count, uint32_t seed, float world_w, float world_h) : seed(seed), rng(seed)
+{
+    world_width = world_w;
+    world_height = world_h;
+    init_cells(state, rng, cell_count, world_height, world_width, cell_radius_max, dt, genome_params);
+}
+
 void Simulation::step(float& sim_accumulator, const std::function<void()>& after_tick)
 {
     if (paused) return;
@@ -38,7 +45,8 @@ void Simulation::tick_once()
 
 
     { PROFILE_SYSTEM(prof, SYS_HASH, "build_spatial_hash");
-      build_spatial_hash(hash, state, world_width, world_height, 2.f * cell_radius_max);
+      build_spatial_hash(hash, state, world_width, world_height, 2.f * cell_radius_max); }
+    { PROFILE_SYSTEM(prof, SYS_CROWDING, "compute_crowding");
       compute_crowding(state, hash); }
     { PROFILE_SYSTEM(prof, SYS_LIGHT, "update_cell_light");
       update_cell_light(state, sun_intensity, world_height, min_depth_light, &hash, shade_strength); }

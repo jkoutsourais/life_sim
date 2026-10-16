@@ -56,3 +56,12 @@ TEST(Bench, ResultsCoverEverySystemAndSize) {
             << profile_system_name(sys) << " missing from JSON";
     }
 }
+
+TEST(Bench, WorldScalesWithPopulation) {
+    // fixed density: growth exponents measure the algorithm, not ever-tighter packing
+    const BenchWorld small = bench_world_for(1000);
+    const BenchWorld large = bench_world_for(128000);
+    EXPECT_NEAR(small.width * small.height / 1000.f, bench_area_per_cell, 1.f);
+    EXPECT_NEAR(large.width * large.height / 128000.f, bench_area_per_cell, 1.f);
+    EXPECT_NEAR(large.width / large.height, 16.f / 9.f, 1e-3f);
+}

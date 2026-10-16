@@ -53,12 +53,16 @@ Roadmap: step 4
 | `Determinism.SameSeedSameStateWithCollisions` | hash + repulsion stay deterministic |
 
 ## Manual checks
-- [ ] Dense regions pack instead of overlapping; coincident cells pop apart.
-- [ ] Cells jostle for the lit band at fast-forward; population levels off on its own.
-- [ ] Inspector: `crowding` input lights up in packed areas.
+- [x] Dense regions pack instead of overlapping; coincident cells pop apart.
+- [x] Cells jostle for the lit band at fast-forward; population levels off on its own.
+- [x] Inspector: `crowding` input lights up in packed areas.
 - [ ] Perf report: `update_physics` (+ hash) stays ≈ N¹.
 
 ## Notes
+- First CI perf report flagged physics/hash at N^1.8: the bench packed up to 128k
+  cells into a fixed 2560×1440 world (13× over-packed). Fixed: the bench world now
+  grows with N at a typical run's density (`bench_world_for`), and `compute_crowding`
+  has its own profiler line.
 - D5 as built: world 2560×1440 (4× area, ~10k cells at radius 2–20); trail texture
   drops to 1× resolution to keep VRAM sane.
 - Adding `CROWDING` updates `MakeGenome.ActivatesUsedIoAndRequestedInternalsOnly` and
