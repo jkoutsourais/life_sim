@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <vector>
 
 #include "inspect.h"
@@ -256,4 +257,49 @@ TEST(EscapeLadder, ThenCompareThenInspect) {
 
 TEST(EscapeLadder, NoPanelsLeftDropsToSelect) {
     EXPECT_EQ(escape_action(-1, false, false), EscapeAction::SelectTool);
+}
+
+// --------- HISTORY TABS (08b) --------- //
+
+TEST(GeneCategory, EveryUsedSlotHasExactlyOne) {
+    for (int g = 0; g < max_genome_size; ++g) {
+        const int c = static_cast<int>(gene_category(g));
+        EXPECT_GE(c, 0) << gene_name(g);
+        EXPECT_LT(c, static_cast<int>(GeneCategory::Count)) << gene_name(g);
+        EXPECT_GT(std::string(gene_category_name(gene_category(g))).size(), 0u);
+    }
+}
+
+TEST(GeneCategory, BlocksMapAsExpected) {
+    for (int g : { LIGHT, ENERGY, DEPTH, CROWDING }) EXPECT_EQ(gene_category(g), GeneCategory::Senses) << gene_name(g);
+    for (int g : { MOTILITY_X, MOTILITY_X_NEG, MOTILITY_Y, MOTILITY_Y_NEG }) EXPECT_EQ(gene_category(g), GeneCategory::Movement) << gene_name(g);
+    for (int g : { PHOTOSYNTHESIS, RESPIRATION, DIVIDE, MATE, PHAGOCYTOSIS }) EXPECT_EQ(gene_category(g), GeneCategory::Metabolism) << gene_name(g);
+    EXPECT_EQ(gene_category(POS_ID_START), GeneCategory::Internal);
+    EXPECT_EQ(gene_category(INTERNAL_START + 3), GeneCategory::Internal);
+}
+
+TEST(GeneHistory, StrideRecordsEveryNth) {
+    GeneHistory h;
+    h.stride = 12;
+    h.track(1);
+    std::array<float, max_genome_size> e{};
+    for (int t = 0; t < 120; ++t) {
+        e[LIGHT] = static_cast<float>(t);
+        h.offer(e);
+    }
+    EXPECT_EQ(h.count, 10);
+    EXPECT_FLOAT_EQ(h.sample(0)[LIGHT], 0.f);
+    EXPECT_FLOAT_EQ(h.sample(1)[LIGHT], 12.f);
+    EXPECT_FLOAT_EQ(h.sample(9)[LIGHT], 108.f);
+}
+
+TEST(GeneHistory, StrideAndTrackingReset) {
+    GeneHistory h;
+    h.stride = 12;
+    h.track(1);
+    for (int t = 0; t < 30; ++t) h.offer({});
+    h.track(2);
+    EXPECT_EQ(h.count, 0);
+    h.offer({});
+    EXPECT_EQ(h.count, 1) << "a new cell starts sampling immediately, not mid-stride";
 }

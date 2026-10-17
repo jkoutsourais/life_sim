@@ -114,6 +114,23 @@ std::string gene_description(int slot) {
            "regulating other genes. Evolution can switch it on or off.";
 }
 
+GeneCategory gene_category(int slot) {
+    if (slot < OUTPUT_START) return GeneCategory::Senses;
+    if (slot >= MOTILITY_X && slot <= MOTILITY_Y_NEG) return GeneCategory::Movement;
+    if (slot < POS_ID_START) return GeneCategory::Metabolism;
+    return GeneCategory::Internal;
+}
+
+const char* gene_category_name(GeneCategory category) {
+    switch (category) {
+        case GeneCategory::Senses:     return "senses";
+        case GeneCategory::Movement:   return "movement";
+        case GeneCategory::Metabolism: return "metabolism & reproduction";
+        case GeneCategory::Internal:   return "internal";
+        default:                       return "";
+    }
+}
+
 int gene_column(int slot) {
     if (slot < OUTPUT_START) return 0;
     if (slot < POS_ID_START) return 2;

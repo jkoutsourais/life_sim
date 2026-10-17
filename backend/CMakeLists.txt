@@ -88,13 +88,22 @@ if (LIFE_SIM_BUILD_APP)
         GIT_TAG        Raylib_5_5)
     FetchContent_MakeAvailable(rlimgui)
 
+    # ImPlot: plots for ImGui (inspector history, later the population dashboard).
+    # Pinned to a commit: the last tagged release (v0.16) predates ImGui 1.92.
+    FetchContent_Declare(implot
+        GIT_REPOSITORY https://github.com/epezent/implot.git
+        GIT_TAG        851cdbdd60d1dfb64c23e987969694de0f547a6b)
+    FetchContent_MakeAvailable(implot)
+
     add_library(imgui_rl STATIC
         ${imgui_SOURCE_DIR}/imgui.cpp
         ${imgui_SOURCE_DIR}/imgui_draw.cpp
         ${imgui_SOURCE_DIR}/imgui_widgets.cpp
         ${imgui_SOURCE_DIR}/imgui_tables.cpp
-        ${rlimgui_SOURCE_DIR}/rlImGui.cpp)
-    target_include_directories(imgui_rl PUBLIC ${imgui_SOURCE_DIR} ${rlimgui_SOURCE_DIR})
+        ${rlimgui_SOURCE_DIR}/rlImGui.cpp
+        ${implot_SOURCE_DIR}/implot.cpp
+        ${implot_SOURCE_DIR}/implot_items.cpp)
+    target_include_directories(imgui_rl PUBLIC ${imgui_SOURCE_DIR} ${rlimgui_SOURCE_DIR} ${implot_SOURCE_DIR})
     target_link_libraries(imgui_rl PUBLIC raylib)
 
     add_executable(life_sim

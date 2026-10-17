@@ -10,6 +10,7 @@
 #include "toolbar.h"
 #include "rlImGui.h"
 #include "imgui.h"
+#include "implot.h"
 
 // life_sim [--cells N]   (default 1000; use the release preset for large N)
 int main(int argc, char** argv) {
@@ -23,6 +24,7 @@ int main(int argc, char** argv) {
     InitWindow(1280, 720, "life_sim");
     MaximizeWindow();   // launch full size; the resize re-fits the camera
     rlImGuiSetup(true);
+    ImPlot::CreateContext();
     SetTargetFPS(60);
 
     Renderer renderer;
@@ -184,6 +186,7 @@ int main(int argc, char** argv) {
     }
 
     renderer.unload_assets();
+    ImPlot::DestroyContext();
     rlImGuiShutdown();
     CloseWindow();
     return 0;

@@ -67,6 +67,11 @@ std::string gene_name(int slot);
 // One or two sentences: what this gene is and what it does in this sim (inspector tooltips).
 std::string gene_description(int slot);
 
+// History tabs group genes by what they're for.
+enum class GeneCategory { Senses, Movement, Metabolism, Internal, Count };
+GeneCategory gene_category(int slot);
+const char* gene_category_name(GeneCategory category);
+
 // Network view columns: 0 = inputs, 1 = POS_ID + internal, 2 = outputs.
 int gene_column(int slot);
 // Position within its column, from 0, in slot order.
@@ -82,6 +87,8 @@ struct GeneHistory {
     std::array<std::array<float, max_genome_size>, capacity> frames{};
     int next = 0;
     int count = 0;
+    int stride = 1;    // keep every stride-th tick: 1 = 5 s window, 12 = one day
+    int pending = 0;   // ticks since the last kept sample
 
     // Follow a cell; switching to a different cell drops the old history.
     void track(uint64_t id) {
@@ -89,6 +96,13 @@ struct GeneHistory {
         cell_id = id;
         next = 0;
         count = 0;
+        pending = 0;
+    }
+
+    // Called every tick: keeps one sample per `stride` ticks.
+    void offer(const std::array<float, max_genome_size>& expr) {
+        if (pending == 0) push(expr);
+        pending = (pending + 1) % stride;
     }
 
     void push(const std::array<float, max_genome_size>& expr) {

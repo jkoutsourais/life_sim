@@ -8,7 +8,14 @@
 // compare), their expression history, and which gene each panel is explaining.
 struct InspectorState {
     std::array<Selection, 2> pins;
-    std::array<GeneHistory, 2> history;
+    std::array<GeneHistory, 2> history;       // 5 s window: every tick
+    std::array<GeneHistory, 2> history_day;   // one day: every 12th tick (both always fill)
+    int history_window = 0;   // 0 = 5 s, 1 = one day (int: ImGui radio buttons write an int)
+    bool history_auto_zoom = false;
+
+    InspectorState() {
+        for (GeneHistory& h : history_day) h.stride = 12;
+    }
     std::array<int, 2> focus_gene = { MOTILITY_X, MOTILITY_X };
     bool follow = false;   // camera tracks the primary cell
     int focused_pin = -1;  // which panel had keyboard focus last frame (-1 = none); feeds the E ladder

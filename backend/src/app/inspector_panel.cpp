@@ -4,6 +4,7 @@
 #include <vector>
 #include <raylib.h>
 #include "imgui.h"
+#include "implot.h"
 
 #include "inspector_panel.h"
 
@@ -263,6 +264,78 @@ void draw_sparklines(const Genome& g, const GeneHistory& h, bool paused) {
 }
 
 
+// --------- C2. HISTORY PLOT (tabs by category) --------- //
+
+void draw_history_plot(const Genome& g, const GeneHistory& h, GeneCategory category, bool auto_zoom, float dt) {
+    if (h.count < 2) {
+        ImGui::TextDisabled("collecting history... (%d / %d samples)", h.count, GeneHistory::capacity);
+        return;
+    }
+    // x = seconds ago (newest at 0)
+    const float step = h.stride * dt;
+    std::vector<float> xs(h.count), ys(h.count);
+    for (int k = 0; k < h.count; ++k) xs[k] = -(h.count - 1 - k) * step;
+
+    std::vector<int> genes;
+    for (int slot = 0; slot < max_genome_size; ++slot) {
+        if (g.node_active[slot] && gene_category(slot) == category) genes.push_back(slot);
+    }
+    if (genes.empty()) {
+        ImGui::TextDisabled("no active genes in this category");
+        return;
+    }
+
+    if (!ImPlot::BeginPlot("##history", ImVec2(-1.f, 230.f))) return;
+    ImPlot::SetupAxes("seconds ago", "level", 0, auto_zoom ? ImPlotAxisFlags_AutoFit : 0);
+    ImPlot::SetupAxisLimits(ImAxis_X1, xs.front(), 0.0, ImPlotCond_Always);
+    if (!auto_zoom) ImPlot::SetupAxisLimits(ImAxis_Y1, 0.0, 1.0, ImPlotCond_Always);
+    ImPlot::SetupLegend(ImPlotLocation_NorthWest, ImPlotLegendFlags_Outside);
+
+    for (int slot : genes) {
+        for (int k = 0; k < h.count; ++k) ys[k] = h.sample(k)[slot];
+        ImPlot::PlotLine(gene_name(slot).c_str(), xs.data(), ys.data(), h.count);
+    }
+
+    // hover: every line's value at the nearest sample
+    if (ImPlot::IsPlotHovered()) {
+        const ImPlotPoint mouse = ImPlot::GetPlotMousePos();
+        const int k = std::clamp(static_cast<int>(std::lround((mouse.x - xs.front()) / step)), 0, h.count - 1);
+        ImGui::BeginTooltip();
+        ImGui::Text("%.1f s ago", -xs[k]);
+        for (int slot : genes) ImGui::Text("%-16s %.3f", gene_name(slot).c_str(), h.sample(k)[slot]);
+        ImGui::EndTooltip();
+    }
+    ImPlot::EndPlot();
+}
+
+void draw_history(const Genome& g, InspectorState& insp, int k, bool paused, float dt) {
+    ImGui::RadioButton("5 s", &insp.history_window, 0);
+    ImGui::SameLine();
+    ImGui::RadioButton("1 day", &insp.history_window, 1);
+    ImGui::SameLine();
+    ImGui::Checkbox("auto-zoom", &insp.history_auto_zoom);
+    if (paused) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("(paused)");
+    }
+
+    const GeneHistory& h = insp.history_window == 1 ? insp.history_day[k] : insp.history[k];
+    if (!ImGui::BeginTabBar("history_tabs")) return;
+    for (int c = 0; c < static_cast<int>(GeneCategory::Count); ++c) {
+        const GeneCategory category = static_cast<GeneCategory>(c);
+        if (ImGui::BeginTabItem(gene_category_name(category))) {
+            draw_history_plot(g, h, category, insp.history_auto_zoom, dt);
+            ImGui::EndTabItem();
+        }
+    }
+    if (ImGui::BeginTabItem("all")) {
+        draw_sparklines(g, h, paused);
+        ImGui::EndTabItem();
+    }
+    ImGui::EndTabBar();
+}
+
+
 // --------- D. REGULATORS --------- //
 
 void draw_regulators(const Genome& g, const std::array<float, max_genome_size>& expr, int gene) {
@@ -356,6 +429,7 @@ void inspector_click(InspectorState& insp, const SimState& state, uint64_t tick,
     insp.pins[k].select(*id);
     insp.pins[k].update(state, tick);
     insp.history[k].track(*id);
+    insp.history_day[k].track(*id);
 }
 
 void inspector_after_tick(InspectorState& insp, const SimState& state, uint64_t tick) {
@@ -363,7 +437,10 @@ void inspector_after_tick(InspectorState& insp, const SimState& state, uint64_t 
         Selection& pin = insp.pins[k];
         if (!pin.id) continue;
         pin.update(state, tick);
-        if (pin.index) insp.history[k].push(state.expr[*pin.index]);
+        if (pin.index) {
+            insp.history[k].offer(state.expr[*pin.index]);
+            insp.history_day[k].offer(state.expr[*pin.index]);
+        }
     }
 }
 
@@ -454,11 +531,8 @@ void draw_inspector_panels(InspectorState& insp, const Simulation& sim) {
         if (ImGui::CollapsingHeader(regulators_title.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
             draw_regulators(g, expr, insp.focus_gene[k]);
         }
-        char history_title[64];
-        std::snprintf(history_title, sizeof(history_title), "history (%d / %d ticks)%s###history",
-                      insp.history[k].count, GeneHistory::capacity, sim.paused ? " - paused" : "");
-        if (ImGui::CollapsingHeader(history_title)) {
-            draw_sparklines(g, insp.history[k], sim.paused);
+        if (ImGui::CollapsingHeader("history###history")) {
+            draw_history(g, insp, k, sim.paused, sim.dt);
         }
         if (ImGui::CollapsingHeader("weight matrix")) {
             draw_heatmap(g);
