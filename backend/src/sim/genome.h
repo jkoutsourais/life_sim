@@ -51,6 +51,7 @@ struct Genome {
     std::bitset<max_genome_size> node_active;
     std::array<uint32_t, max_genome_size> gene_id;
     float photo_capacity;   // structural channel: how good this lineage *can* be at photosynthesis (0..1)
+    uint8_t sex;            // structural channel: mating type, 0 or 1; only opposite sexes mate
 
     // derived — rebuilt by rebuild_derived() whenever the heritable part changes
     std::array<float, max_genome_size> inv_sqrt_fan_in;
@@ -92,6 +93,7 @@ struct CompactGrn {
     int internal_count;                          // active free-internal genes (brain cost)
     bool overflow;
     float photo_capacity;
+    uint8_t sex;
     std::array<float, max_genome_size> bias;
     std::array<float, max_genome_size> rate;     // 1 / tau
     std::array<float, max_genome_size> inv_sqrt_fan_in;
@@ -108,6 +110,7 @@ inline CompactGrn compile_grn(const Genome& g) {
         c.inv_sqrt_fan_in[j] = g.inv_sqrt_fan_in[j];
     }
     c.photo_capacity = g.photo_capacity;
+    c.sex = g.sex;
     for (int j = INTERNAL_START; j < max_genome_size; ++j) c.internal_count += g.node_active[j];
 
     // edges in (to, from) order — a fixed summation order keeps results deterministic
@@ -172,6 +175,7 @@ inline Genome make_genome(std::mt19937& generator, float dt, const GenomeParams&
 
     std::uniform_real_distribution<float> dist_capacity(params.photo_capacity_min, params.photo_capacity_max);
     g.photo_capacity = dist_capacity(generator);
+    g.sex = static_cast<uint8_t>(dist_unit(generator) < 0.5f ? 0 : 1);
 
     rebuild_derived(g);
     return g;

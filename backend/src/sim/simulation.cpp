@@ -60,6 +60,8 @@ void Simulation::tick_once()
       apply_energy_upkeep(state, upkeep_rate, metabolism, dt); }
     { PROFILE_SYSTEM(prof, SYS_DIVIDE, "apply_division");   // after the death check: only the living divide
       apply_division(state, reproduction, mutation, seed, tick, dt); }
+    { PROFILE_SYSTEM(prof, SYS_MATE, "apply_mating");   // after division: a cell reproduces at most once per tick
+      apply_mating(state, hash, reproduction, mutation, seed, tick, dt); }
     { PROFILE_SYSTEM(prof, SYS_BOUNDS, "resolve_world_bounds");
       resolve_world_bounds(state, world_height, world_width); }
     { PROFILE_SYSTEM(prof, SYS_REMOVE_DEAD, "remove_dead_cells");

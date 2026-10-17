@@ -13,6 +13,8 @@ enum RngOp : uint64_t {
     RNG_OP_DIVIDE = 1,
     RNG_OP_MUTATE = 2,
     RNG_OP_COLOUR = 3,
+    RNG_OP_MATE = 4,
+    RNG_OP_CROSSOVER = 5,
 };
 
 inline uint64_t splitmix64(uint64_t z) {

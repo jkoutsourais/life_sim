@@ -95,8 +95,8 @@ std::string gene_description(int slot) {
             return "Output. Per-tick chance of dividing once energy is at least 0.6. The daughter gets "
                    "half the energy (minus a cost) and a mutated copy of the genome.";
         case MATE:
-            return "Output. Will be the willingness to reproduce sexually with a touching partner (step 5). "
-                   "Not wired yet.";
+            return "Output. Per-tick willingness to mate. Two touching cells of opposite sex that both want "
+                   "to (and have energy >= 0.6) make one offspring that mixes both genomes.";
         case RESPIRATION:
             return "Output. Reserved for burning energy with oxygen once the gas cycle exists (step 7). "
                    "Not wired yet.";

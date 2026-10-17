@@ -39,6 +39,14 @@ inline Rgb hsv_to_rgb(float h, float s, float v) {
     return { to_byte(r), to_byte(g), to_byte(b) };
 }
 
+// Blend of two hues the short way round the colour wheel (0.95 and 0.05 -> ~0.0).
+inline float hue_blend(float a, float b) {
+    const float tau = 6.28318530718f;
+    const float x = std::cos(a * tau) + std::cos(b * tau);
+    const float y = std::sin(a * tau) + std::sin(b * tau);
+    return wrap_hue(std::atan2(y, x) / tau);
+}
+
 inline Rgb lineage_colour(float hue) {
     return hsv_to_rgb(hue, lineage_saturation, lineage_value);
 }

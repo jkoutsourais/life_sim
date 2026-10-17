@@ -43,6 +43,7 @@ size_t add_cell(SimState& state, uint64_t tick) {
     state.alive[i] = 1;
     state.cell_id[i] = state.next_cell_id++;
     state.birth_tick[i] = tick;
+    state.last_repro_tick[i] = UINT64_MAX;   // never reproduced
     return i;
 }
 
@@ -206,6 +207,7 @@ void apply_division(SimState& state, const ReproductionParams& r, const Mutation
         // split energy; the daughter is born fresh (no expression inherited)
         const float each = (state.energy[i] - r.division_cost) * 0.5f;
         state.energy[i] = each;
+        state.last_repro_tick[i] = tick;
 
         const size_t d = add_cell(state, tick);   // may reallocate: use indices only from here
         const float angle = roll.uniform() * 6.28318530718f;
@@ -221,6 +223,73 @@ void apply_division(SimState& state, const ReproductionParams& r, const Mutation
         Genome genome = state.genome[i];
         CellRng mutation_rng(seed, state.cell_id[i], tick, RNG_OP_MUTATE);
         mutate_genome(genome, mutation_rng, mp, dt, state.next_gene_id);
+        set_genome(state, d, genome);
+    }
+}
+
+
+// Sexual reproduction (roadmap step 5). Two touching cells of opposite sex that both
+// want to (each rolls its `mate` output) and both have the energy make one offspring:
+// genome = crossover aligned by gene id (fitter = more energy), then mutated; placed
+// between the parents; expression born fresh; hue a blend of the parents'.
+// Pairing is deterministic: lowest index first, with its lowest-index free partner.
+void apply_mating(SimState& state, const SpatialHash& hash, const ReproductionParams& r, const MutationParams& mp,
+                  uint64_t seed, uint64_t tick, float dt) {
+    const size_t n = state.x.size();
+    if (n == 0 || n >= r.population_cap) return;
+
+    // who wants to and can, this tick (each cell rolls once)
+    std::vector<uint8_t> ready(n, 0);
+    for (size_t i = 0; i < n; ++i) {
+        if (!state.alive[i] || state.energy[i] < r.mate_energy_min) continue;
+        if (state.last_repro_tick[i] == tick || state.birth_tick[i] == tick) continue;   // one reproduction per tick
+        CellRng roll(seed, state.cell_id[i], tick, RNG_OP_MATE);
+        ready[i] = roll.uniform() < state.expr[i][MATE];
+    }
+
+    for (size_t i = 0; i < n; ++i) {
+        if (!ready[i]) continue;
+        if (state.x.size() >= r.population_cap) break;
+
+        // lowest-index ready, touching partner of the opposite sex
+        size_t partner = SIZE_MAX;
+        for_each_candidate(hash, state, i, [&](size_t j) {
+            if (j >= n || !ready[j] || j >= partner) return;
+            if (state.grn[j].sex == state.grn[i].sex) return;
+            const float dx = state.x[i] - state.x[j], dy = state.y[i] - state.y[j];
+            const float reach = state.radius[i] + state.radius[j];
+            if (dx * dx + dy * dy < reach * reach) partner = j;
+        });
+        if (partner == SIZE_MAX) continue;
+        const size_t j = partner;
+        ready[i] = ready[j] = 0;
+
+        // each parent pays the cost, then gives a share of what's left
+        state.energy[i] -= r.mating_cost;
+        state.energy[j] -= r.mating_cost;
+        const float give_i = state.energy[i] * r.mating_share;
+        const float give_j = state.energy[j] * r.mating_share;
+        state.energy[i] -= give_i;
+        state.energy[j] -= give_j;
+        state.last_repro_tick[i] = state.last_repro_tick[j] = tick;
+
+        // genome: crossover then mutation (both streams keyed by the lower-id parent)
+        const bool i_fitter = state.energy[i] + give_i >= state.energy[j] + give_j;
+        const uint64_t key = std::min(state.cell_id[i], state.cell_id[j]);
+        CellRng cross_rng(seed, key, tick, RNG_OP_CROSSOVER);
+        Genome genome = crossover(state.genome[i], state.genome[j], i_fitter, cross_rng);
+        CellRng mutation_rng(seed, key, tick, RNG_OP_MUTATE);
+        mutate_genome(genome, mutation_rng, mp, dt, state.next_gene_id);
+        CellRng colour_rng(seed, key, tick, RNG_OP_COLOUR);
+        const float hue = wrap_hue(hue_blend(state.hue[i], state.hue[j]) + r.hue_drift_sigma * colour_rng.normal());
+
+        const size_t d = add_cell(state, tick);   // may reallocate: indices only from here
+        state.x[d] = 0.5f * (state.x[i] + state.x[j]);
+        state.y[d] = 0.5f * (state.y[i] + state.y[j]);
+        state.radius[d] = 0.5f * (state.radius[i] + state.radius[j]);
+        state.view_distance[d] = 0.5f * (state.view_distance[i] + state.view_distance[j]);
+        state.energy[d] = give_i + give_j;
+        state.hue[d] = hue;
         set_genome(state, d, genome);
     }
 }

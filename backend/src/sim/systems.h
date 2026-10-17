@@ -26,6 +26,9 @@ struct ReproductionParams {
     float division_cost = 0.05f;      // paid before the split: (energy - cost) / 2 each
     size_t population_cap = 250000;   // safety cap only (RAM); space and light limit the population
     float hue_drift_sigma = 0.015f;   // lineage colour drift per division (fraction of the colour wheel)
+    float mate_energy_min = 0.6f;     // both parents need at least this
+    float mating_cost = 0.05f;        // each parent pays this first
+    float mating_share = 0.3f;        // then gives this fraction of what's left to the offspring
 };
 
 void init_cells(SimState& state, std::mt19937& generator, int num_cells, float world_height, float world_width, float radius_max, float dt, const GenomeParams& genome_params);
@@ -38,6 +41,7 @@ void resolve_world_bounds(SimState& state, float world_height, float world_width
 void remove_cell(SimState& state, size_t index_to_remove);
 void remove_dead_cells(SimState& state);
 void apply_energy_upkeep(SimState& state, float upkeep_rate, const MetabolismParams& metabolism, float dt);
+void apply_mating(SimState& state, const SpatialHash& hash, const ReproductionParams& repro, const MutationParams& mutation, uint64_t seed, uint64_t tick, float dt);
 void apply_division(SimState& state, const ReproductionParams& repro, const MutationParams& mutation, uint64_t seed, uint64_t tick, float dt);
 float depth_light_at_y(float y, float world_height, float min_depth_light);
 // hash + shade_strength > 0: cells above (same grid column) dim the light reaching cells below.

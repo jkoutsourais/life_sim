@@ -15,6 +15,7 @@ struct SimState {
     std::vector<std::array<float, max_genome_size>> expr, expr_next;
     std::vector<uint64_t> cell_id;
     std::vector<uint64_t> birth_tick;
+    std::vector<uint64_t> last_repro_tick;   // tick of the last division/mating (one per tick)
     uint64_t next_cell_id = 0;
     uint64_t next_gene_id = max_genome_size;   // founders use ids 0..G-1; mutation hands out the rest
 };
@@ -31,7 +32,7 @@ void for_each_field(State& s, F&& f) {
     f(s.hue);
     f(s.genome); f(s.grn);
     f(s.expr); f(s.expr_next);
-    f(s.cell_id); f(s.birth_tick);
+    f(s.cell_id); f(s.birth_tick); f(s.last_repro_tick);
 }
 
 struct EigenMapState {

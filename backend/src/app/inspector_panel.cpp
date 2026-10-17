@@ -118,7 +118,7 @@ void draw_cell_info(const SimState& s, size_t i, const Simulation& sim) {
     ImGui::Text("internal genes %d / %d   connections %d", internal, INTERNAL_COUNT, connections);
     item_tooltip("Internal genes are the hidden ones evolution can switch on/off (inputs and outputs are "
                  "fixed). A new gene starts unwired, so it only pays off once a later mutation connects it.");
-    ImGui::Text("photosynthesis capacity %.2f", g.photo_capacity);
+    ImGui::Text("photosynthesis capacity %.2f   sex %s", g.photo_capacity, g.sex ? "B" : "A");
     item_tooltip("Heritable ceiling on photosynthesis (0..1). Energy gained per second = "
                  "rate x photosynthesis output x this capacity x light.");
 }

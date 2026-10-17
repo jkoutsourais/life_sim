@@ -20,6 +20,28 @@ const T& pick(const std::vector<T>& items, CellRng& rng) {
 }
 
 
+Genome crossover(const Genome& a, const Genome& b, bool a_is_fitter, CellRng& rng) {
+    Genome child = a;
+    const Genome& fitter = a_is_fitter ? a : b;
+    for (int s = 0; s < max_genome_size; ++s) {
+        const bool matching = a.node_active[s] && b.node_active[s] && a.gene_id[s] == b.gene_id[s];
+        const Genome& src = matching ? (rng.uniform() < 0.5f ? a : b) : fitter;
+        child.node_active[s] = src.node_active[s];
+        child.gene_id[s] = src.gene_id[s];
+        child.bias[s] = src.bias[s];
+        child.tau[s] = src.tau[s];
+        for (int from = 0; from < max_genome_size; ++from) {   // the gene's incoming wiring travels with it
+            child.W(s, from) = src.W(s, from);
+            child.conn_active[conn_index(s, from)] = src.conn_active[conn_index(s, from)];
+        }
+    }
+    child.photo_capacity = rng.uniform() < 0.5f ? a.photo_capacity : b.photo_capacity;
+    child.sex = static_cast<uint8_t>(rng.uniform() < 0.5f ? 0 : 1);
+    rebuild_derived(child);
+    return child;
+}
+
+
 void mutate_genome(Genome& g, CellRng& rng, const MutationParams& p, float dt, uint64_t& next_gene_id) {
     // --------- PERTURB --------- //
     for (int to = OUTPUT_START; to < max_genome_size; ++to) {
