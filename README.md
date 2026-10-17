@@ -77,8 +77,10 @@ Done:
 - [Gate 07c — atmosphere](docs/gates/07c-atmosphere.md): tails, trails, light rays, particles, vignette — step 3V complete (passed)
 - [Gate 08 — cells occupy space](docs/gates/08-occupy-space.md): roadmap step 4 — spatial hash, repulsion, crowding sense, shading, 4× world (passed)
 - [Gate 09 — sexual reproduction](docs/gates/09-sexual-reproduction.md): roadmap step 5 — two sexes, gene-ID crossover, hybrid colours (passed)
+- [Gate 08b — history plots](docs/gates/08b-history-plot.md): tabbed ImPlot history, 5 s / 1 day windows (passed)
+- [Gate 10 — family highlight](docs/gates/10-family-highlight.md): readability R-2, birth registry + highlight relatives (passed)
 
-Next: closing Gates 08b (history plots) and 10 (family highlight); then step 6 (diffusing fields) or readability R-1 (named clades).
+Next: step 6 (diffusing fields), then readability R-1 (named clades).
 
 ## Editor / IntelliSense
 

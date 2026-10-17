@@ -1,6 +1,6 @@
 # Gate 08b — History as tabbed plots (inspector polish)
 
-Status: built — tests green, awaiting manual checks
+Status: passed (2026-10-16) — CI run 38990228957 green, manual checks confirmed
 Roadmap: inspector polish (Gate 02 follow-up); ImPlot also serves readability R-4 later.
 
 ## Addition
@@ -26,6 +26,6 @@ Roadmap: inspector polish (Gate 02 follow-up); ImPlot also serves readability R-
 | `GeneHistory.StrideAndTrackingReset` | switching cell clears both windows |
 
 ## Manual checks
-- [ ] Tabs switch; lines readable; legend toggles lines; hover shows values.
-- [ ] 1-day window shows genes following day/night.
-- [ ] Auto-zoom reveals small drifts.
+- [x] Tabs switch; lines readable; legend toggles lines; hover shows values.
+- [x] 1-day window shows genes following day/night.
+- [x] Auto-zoom reveals small drifts.

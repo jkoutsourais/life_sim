@@ -1,6 +1,6 @@
 # Gate 10 — Family highlight (readability R-2)
 
-Status: built — tests green, awaiting manual checks
+Status: passed (2026-10-16) — CI run 38990228957 green, manual checks confirmed
 Roadmap: readability track R-2
 
 ## Addition
@@ -32,5 +32,5 @@ Roadmap: readability track R-2
 | `CellQuads.DimmedOutsideFamily` | quads of non-family cells are darkened |
 
 ## Manual checks
-- [ ] Select a cell, highlight family: relatives stand out, others fade.
-- [ ] Sliding "generations back" grows the family from siblings to the clan.
+- [x] Select a cell, highlight family: relatives stand out, others fade.
+- [x] Sliding "generations back" grows the family from siblings to the clan.
