@@ -85,6 +85,19 @@ ImU32 node_color(int slot, float level) {
 
 bool node_active(const Genome& g, int slot) { return g.node_active[slot]; }
 
+// Role of a column: name, colour (the node hue at full brightness), one-line meaning.
+struct Role {
+    const char* name;
+    ImU32 colour;
+    const char* meaning;
+};
+const Role roles[3] = {
+    { "inputs",   IM_COL32(120, 200, 255, 255), "What the cell senses. Set by the world every tick; nothing regulates them." },
+    { "internal", IM_COL32(210, 140, 255, 255), "Hidden genes: memory and computation. No direct effect; they regulate other genes." },
+    { "outputs",  IM_COL32(255, 190,  90, 255), "What the cell does. Their levels drive behaviour (thrust, photosynthesis, dividing...)." },
+};
+const char* role_tag[3] = { "input", "internal", "output" };
+
 bool edge_active(const Genome& g, int to, int from) {
     return g.conn_active[conn_index(to, from)] && g.node_active[to] && g.node_active[from];
 }
@@ -129,8 +142,9 @@ void draw_cell_info(const SimState& s, size_t i, const Simulation& sim) {
 void draw_grn_graph(const Genome& g, const std::array<float, max_genome_size>& expr, int& focus_gene) {
     const float row_h = 17.f;
     const float node_r = 5.5f;
+    const float header_h = 22.f;
     const int max_rows = std::max({ INPUT_COUNT, OUTPUT_COUNT, POS_ID_COUNT + INTERNAL_COUNT });
-    const ImVec2 size(ImGui::GetContentRegionAvail().x, max_rows * row_h + 12.f);
+    const ImVec2 size(ImGui::GetContentRegionAvail().x, header_h + max_rows * row_h + 12.f);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     const bool canvas_clicked = ImGui::InvisibleButton("grn_canvas", size);   // true on release over it
     const bool canvas_hovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
@@ -140,8 +154,39 @@ void draw_grn_graph(const Genome& g, const std::array<float, max_genome_size>& e
 
     const float col_x[3] = { origin.x + 95.f, origin.x + size.x * 0.5f, origin.x + size.x - 110.f };
     auto node_pos = [&](int slot) {
-        return ImVec2(col_x[gene_column(slot)], origin.y + 10.f + gene_row(slot) * row_h);
+        return ImVec2(col_x[gene_column(slot)], origin.y + header_h + 10.f + gene_row(slot) * row_h);
     };
+    const ImVec2 mouse = ImGui::GetMousePos();
+
+    // --------- ROLE BANDS + HEADERS --------- //
+    int hovered_header = -1;
+    for (int col = 0; col < 3; ++col) {
+        draw->AddRectFilled(ImVec2(col_x[col] - 14.f, origin.y + header_h - 2.f),
+                            ImVec2(col_x[col] + 14.f, origin.y + size.y - 4.f), with_alpha(roles[col].colour, 0.08f), 6.f);
+        const ImVec2 ts = ImGui::CalcTextSize(roles[col].name);
+        const ImVec2 at(col_x[col] - ts.x * 0.5f, origin.y + 4.f);
+        draw->AddText(at, roles[col].colour, roles[col].name);
+        if (canvas_hovered && mouse.x >= at.x && mouse.x <= at.x + ts.x && mouse.y >= at.y && mouse.y <= at.y + ts.y) {
+            hovered_header = col;
+        }
+    }
+
+    // --------- SUB-GROUPS: bracket + label beside a run of rows --------- //
+    auto group = [&](int first_slot, int last_slot, const char* label, bool on_left) {
+        const ImVec2 a = node_pos(first_slot), b = node_pos(last_slot);
+        const float x = on_left ? a.x - 18.f : a.x + 18.f;
+        const ImU32 c = IM_COL32(150, 150, 165, 140);
+        draw->AddLine(ImVec2(x, a.y - 6.f), ImVec2(x, b.y + 6.f), c);
+        const float tick = on_left ? 4.f : -4.f;
+        draw->AddLine(ImVec2(x, a.y - 6.f), ImVec2(x + tick, a.y - 6.f), c);
+        draw->AddLine(ImVec2(x, b.y + 6.f), ImVec2(x + tick, b.y + 6.f), c);
+        const ImVec2 ts = ImGui::CalcTextSize(label);
+        const float tx = on_left ? x - 4.f - ts.x : x + 4.f;
+        draw->AddText(ImVec2(tx, 0.5f * (a.y + b.y) - ts.y * 0.5f), c, label);
+    };
+    group(MOTILITY_X, MOTILITY_Y_NEG, "movement", true);
+    group(PHOTOSYNTHESIS, OUTPUT_USED_END - 1, "metabolism & reproduction", true);
+    group(POS_ID_START, POS_ID_START + POS_ID_COUNT - 1, "positional identity (dormant)", false);
 
     // edges first so nodes draw on top
     for (int to = OUTPUT_START; to < max_genome_size; ++to) {
@@ -160,7 +205,6 @@ void draw_grn_graph(const Genome& g, const std::array<float, max_genome_size>& e
     }
 
     // nodes + labels; inactive slots ghosted (dormant capacity evolution could switch on)
-    const ImVec2 mouse = ImGui::GetMousePos();
     int hovered_node = -1;
     for (int slot = 0; slot < max_genome_size; ++slot) {
         const ImVec2 p = node_pos(slot);
@@ -186,6 +230,9 @@ void draw_grn_graph(const Genome& g, const std::array<float, max_genome_size>& e
         const int s = hovered_node;
         ImGui::BeginTooltip();
         ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.f);
+        const int col = gene_column(s);
+        ImGui::TextColored(ImColor(roles[col].colour), "[%s]", role_tag[col]);
+        ImGui::SameLine();
         ImGui::Text("%s  (slot %d)", gene_name(s).c_str(), s);
         ImGui::TextDisabled("%s", gene_description(s).c_str());
         if (node_active(g, s)) {
@@ -201,6 +248,8 @@ void draw_grn_graph(const Genome& g, const std::array<float, max_genome_size>& e
         ImGui::PopTextWrapPos();
         ImGui::EndTooltip();
         if (canvas_clicked && node_active(g, s)) focus_gene = s;
+    } else if (hovered_header >= 0) {
+        ImGui::SetTooltip("%s", roles[hovered_header].meaning);
     } else if (canvas_hovered) {
         for (int to = OUTPUT_START; to < max_genome_size; ++to) {
             for (int from = 0; from < max_genome_size; ++from) {

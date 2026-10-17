@@ -92,40 +92,40 @@ std::string gene_name(int slot) {
 std::string gene_description(int slot) {
     switch (slot) {
         case LIGHT:
-            return "Input. Sunlight reaching this cell: time of day x depth (0 = dark, 1 = full sun). "
+            return "Sunlight reaching this cell: time of day x depth (0 = dark, 1 = full sun). "
                    "Clamped from the world every tick, not computed by the network.";
         case ENERGY:
-            return "Input. The cell's energy store, clipped to 0..1. Upkeep drains it every tick; "
+            return "The cell's energy store, clipped to 0..1. Upkeep drains it every tick; "
                    "the cell dies below 0.";
         case DEPTH:
-            return "Input. Vertical position: 0 = surface, 1 = floor. Lets the network tell "
+            return "Vertical position: 0 = surface, 1 = floor. Lets the network tell "
                    "'deep' apart from 'night', which both mean low light.";
         case CROWDING:
-            return "Input. How hard neighbours press on this cell (0 = alone, 1 = packed in). "
+            return "How hard neighbours press on this cell (0 = alone, 1 = packed in). "
                    "Lets the network react to crowds: spread out, or divide less.";
         case MOTILITY_X:
-            return "Output. Pushes the cell right. Net sideways thrust = (x+ - x-) x thrust_scale, "
+            return "Pushes the cell right. Net sideways thrust = (x+ - x-) x thrust_scale, "
                    "so the pair can push either way or hold still.";
         case MOTILITY_X_NEG:
-            return "Output. Pushes the cell left. Works against motility_x+; equal levels cancel.";
+            return "Pushes the cell left. Works against motility_x+; equal levels cancel.";
         case MOTILITY_Y:
-            return "Output. Pushes the cell down (deeper, darker). Works against motility_y-.";
+            return "Pushes the cell down (deeper, darker). Works against motility_y-.";
         case MOTILITY_Y_NEG:
-            return "Output. Pushes the cell up toward the surface and the light. Works against motility_y+.";
+            return "Pushes the cell up toward the surface and the light. Works against motility_y+.";
         case PHOTOSYNTHESIS:
-            return "Output. How hard the cell photosynthesizes: energy gained = rate x this x the cell's "
+            return "How hard the cell photosynthesizes: energy gained = rate x this x the cell's "
                    "capacity x light. Keeping it on costs a little even in the dark.";
         case DIVIDE:
-            return "Output. Per-tick chance of dividing once energy is at least 0.6. The daughter gets "
+            return "Per-tick chance of dividing once energy is at least 0.6. The daughter gets "
                    "half the energy (minus a cost) and a mutated copy of the genome.";
         case MATE:
-            return "Output. Per-tick willingness to mate. Two touching cells of opposite sex that both want "
+            return "Per-tick willingness to mate. Two touching cells of opposite sex that both want "
                    "to (and have energy >= 0.6) make one offspring that mixes both genomes.";
         case RESPIRATION:
-            return "Output. Reserved for burning energy with oxygen once the gas cycle exists (step 7). "
+            return "Reserved for burning energy with oxygen once the gas cycle exists (step 7). "
                    "Not wired yet.";
         case PHAGOCYTOSIS:
-            return "Output. Will be how strongly the cell eats touching neighbours (step 8). Not wired yet.";
+            return "Will be how strongly the cell eats touching neighbours (step 8). Not wired yet.";
         default: break;
     }
     if (slot < OUTPUT_START) return "Reserved input slot for a future sense (crowding, chemicals, ...). Inactive.";
