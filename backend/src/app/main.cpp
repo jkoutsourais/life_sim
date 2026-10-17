@@ -112,7 +112,7 @@ int main(int argc, char** argv) {
             const RenderView view = { sim.world_width, sim.world_height, sim.min_depth_light, sim.raw_sun,
                                       sim.tick, lens, sim.force_params, effects,
                                       static_cast<float>(GetTime()), GetFrameTime(),
-                                      inspector_family(inspector, sim.state) };
+                                      inspector_family(inspector, sim.state), &sim.presence };
             renderer.render(sim.state, view);
             BeginMode2D(renderer.camera());
             draw_inspector_world(inspector, sim.state);
@@ -173,6 +173,10 @@ int main(int argc, char** argv) {
                 ImGui::SameLine();
                 ImGui::Checkbox("particles", &effects.particles);
                 ImGui::Checkbox("vignette", &effects.vignette);
+                ImGui::SameLine();
+                ImGui::Checkbox("presence field", &effects.field_overlay);
+                ImGui::SetItemTooltip("Where cells are and have recently been: every cell deposits into a grid "
+                                      "that spreads and fades over ~10 s (roadmap step 6).");
                 ImGui::TextDisabled("cost of each shows in the profiler's render time");
             }
             ImGui::Separator();

@@ -8,6 +8,7 @@
 
 Simulation::Simulation(int cell_count, uint32_t seed) : seed(seed), rng(seed)
 {
+    presence.init(world_width, world_height, 20.f, 200.f, 0.1f, 0.f);
     init_cells(state, rng, cell_count, world_height, world_width, cell_radius_max, dt, genome_params);
 }
 
@@ -15,6 +16,7 @@ Simulation::Simulation(int cell_count, uint32_t seed, float world_w, float world
 {
     world_width = world_w;
     world_height = world_h;
+    presence.init(world_width, world_height, 20.f, 200.f, 0.1f, 0.f);
     init_cells(state, rng, cell_count, world_height, world_width, cell_radius_max, dt, genome_params);
 }
 
@@ -56,6 +58,8 @@ void Simulation::tick_once()
       apply_photosynthesis(state, metabolism, dt); }
     { PROFILE_SYSTEM(prof, SYS_PHYSICS, "update_physics");   // includes movement cost
       update_physics(state, dt, force_params, &hash); }
+    { PROFILE_SYSTEM(prof, SYS_FIELDS, "update_fields");
+      update_fields(state, presence, presence_rate, dt); }
     { PROFILE_SYSTEM(prof, SYS_UPKEEP, "apply_energy_upkeep");   // after physics: one death check sees both costs
       apply_energy_upkeep(state, upkeep_rate, metabolism, dt); }
     { PROFILE_SYSTEM(prof, SYS_DIVIDE, "apply_division");   // after the death check: only the living divide

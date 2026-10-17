@@ -5,6 +5,7 @@
 #include "profile.h"
 #include "sim_state.h"
 #include "spatial_hash.h"
+#include "field.h"
 
 struct ForceParams {
     float thrust_scale = 300.f;
@@ -49,5 +50,7 @@ float depth_light_at_y(float y, float world_height, float min_depth_light);
 void update_cell_light(SimState& state, float sun_intensity, float world_height, float min_depth_light,
                        const SpatialHash* hash = nullptr, float shade_strength = 0.f);
 void compute_crowding(SimState& state, const SpatialHash& hash);
+// Every cell deposits `presence_rate * dt` into the presence field, then the field steps.
+void update_fields(const SimState& state, ScalarField& presence, float presence_rate, float dt);
 void apply_photosynthesis(SimState& state, const MetabolismParams& metabolism, float dt);
 void update_grn(SimState& state, float world_height, float dt, TickProfile* prof = nullptr);   // prof: optional sub-part timings

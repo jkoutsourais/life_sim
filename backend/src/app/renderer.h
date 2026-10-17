@@ -13,6 +13,7 @@ struct Effects {
     bool light_rays = true;
     bool particles = true;
     bool vignette = true;
+    bool field_overlay = false;   // presence field as a heat map
 };
 
 // Everything the renderer reads besides the cells themselves.
@@ -26,6 +27,7 @@ struct RenderView {
     float time;             // seconds since start (animation)
     float frame_dt;         // seconds since last frame (trail fade)
     const std::vector<uint8_t>* family;   // optional: dim non-family cells
+    const ScalarField* field;             // optional: drawn when effects.field_overlay
 };
 
 class Renderer {
@@ -57,7 +59,10 @@ private:
     RenderTexture2D trails_{};      // world-space, trail_scale x world size
     RenderTexture2D scene_{};       // screen-size, for the vignette pass
     int scene_w_ = 0, scene_h_ = 0;
-    std::vector<CellQuad> quads_;   // rebuilt every frame; kept to reuse its memory
+    std::vector<CellQuad> quads_;
+    Texture2D field_tex_{};             // field overlay, one texel per grid point
+    std::vector<uint8_t> field_pixels_;
+    void draw_field(const ScalarField& f, float world_w, float world_h);   // rebuilt every frame; kept to reuse its memory
 
     static constexpr float kZoomMin = 0.1f;
     static constexpr float kZoomMax = 8.0f;

@@ -30,7 +30,8 @@ add_library(life_sim_core STATIC
     src/sim/simulation.cpp
     src/sim/systems.cpp
     src/sim/mutation.cpp
-    src/sim/spatial_hash.cpp)
+    src/sim/spatial_hash.cpp
+    src/sim/field.cpp)
 target_include_directories(life_sim_core PUBLIC src/sim)
 target_link_libraries(life_sim_core PUBLIC Eigen3::Eigen)
 

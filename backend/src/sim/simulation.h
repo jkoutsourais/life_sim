@@ -35,7 +35,9 @@ class Simulation{
         bool profiling = true;   // in-app timings; Tracy zones are controlled at build time
         TickProfile profile;
         SpatialHash hash;        // scratch: rebuilt at the start of every tick
-        float shade_strength = 0.4f;   // how much each cell's width above dims the light below     // written by tick_once, read by the panel — never by the sim
+        float shade_strength = 0.4f;
+        ScalarField presence;           // demo field: where cells are (diffuses, fades over ~10 s)
+        float presence_rate = 1.f;      // amount each cell deposits per second   // how much each cell's width above dims the light below     // written by tick_once, read by the panel — never by the sim
 
 
         explicit Simulation(int cell_count, uint32_t seed);

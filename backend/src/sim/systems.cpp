@@ -320,6 +320,16 @@ void apply_photosynthesis(SimState& state, const MetabolismParams& m, float dt) 
 }
 
 
+// Fields (roadmap step 6). For now one demo field, `presence`: a live density map.
+// Later steps add gases (step 7) and signals (step 10) with real consumers.
+void update_fields(const SimState& state, ScalarField& presence, float presence_rate, float dt) {
+    for (size_t i = 0; i < state.x.size(); ++i) {
+        if (state.alive[i]) presence.deposit(state.x[i], state.y[i], presence_rate * dt);
+    }
+    presence.step(dt);
+}
+
+
 // Marks starved cells dead; remove_dead_cells removes them at the end of the tick.
 // Base upkeep per tick plus a "brain size" cost: every active internal gene and
 // connection costs a little, so a bigger network has to earn its keep.

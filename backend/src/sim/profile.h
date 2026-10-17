@@ -31,6 +31,7 @@ enum ProfileSystem : int {
         SYS_GRN_SWAP,
     SYS_PHOTO,
     SYS_PHYSICS,
+    SYS_FIELDS,
     SYS_UPKEEP,
     SYS_DIVIDE,
     SYS_MATE,
@@ -54,6 +55,7 @@ inline const char* profile_system_name(int system) {
         case SYS_DIVIDE:       return "apply_division";
         case SYS_MATE:         return "apply_mating";
         case SYS_PHYSICS:      return "update_physics";
+        case SYS_FIELDS:       return "update_fields";
         case SYS_BOUNDS:       return "resolve_world_bounds";
         case SYS_REMOVE_DEAD:  return "remove_dead_cells";
         default:               return "";

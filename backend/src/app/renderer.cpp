@@ -83,6 +83,34 @@ void Renderer::load_assets(float world_w, float world_h) {
 }
 
 
+// Field as a heat map: one texel per grid point, normalised to the current maximum,
+// stretched over the world with bilinear filtering.
+void Renderer::draw_field(const ScalarField& f, float world_w, float world_h) {
+    if (field_tex_.id == 0 || field_tex_.width != f.width || field_tex_.height != f.height) {
+        if (field_tex_.id != 0) UnloadTexture(field_tex_);
+        Image img = GenImageColor(f.width, f.height, BLANK);
+        field_tex_ = LoadTextureFromImage(img);
+        UnloadImage(img);
+        SetTextureFilter(field_tex_, TEXTURE_FILTER_BILINEAR);
+    }
+    float peak = f.baseline;
+    for (float v : f.values) peak = std::max(peak, v);
+    const float span = std::max(peak - f.baseline, 1e-6f);
+    field_pixels_.resize(f.values.size() * 4);
+    for (size_t k = 0; k < f.values.size(); ++k) {
+        const float t = std::clamp((f.values[k] - f.baseline) / span, 0.f, 1.f);
+        const Rgb c = lens_gradient(t);
+        field_pixels_[4 * k + 0] = c.r;
+        field_pixels_[4 * k + 1] = c.g;
+        field_pixels_[4 * k + 2] = c.b;
+        field_pixels_[4 * k + 3] = static_cast<uint8_t>(t * 170.f);
+    }
+    UpdateTexture(field_tex_, field_pixels_.data());
+    DrawTexturePro(field_tex_, { 0.f, 0.f, static_cast<float>(f.width), static_cast<float>(f.height) },
+                   { 0.f, 0.f, world_w, world_h }, { 0.f, 0.f }, 0.f, WHITE);
+}
+
+
 void Renderer::unload_assets() {
     for (LoadedShader* s : { &cell_shader_, &rays_shader_, &post_shader_ }) {
         if (s->ready) UnloadShader(s->shader);
@@ -91,6 +119,7 @@ void Renderer::unload_assets() {
     UnloadRenderTexture(trails_);
     if (scene_w_ > 0) UnloadRenderTexture(scene_);
     UnloadTexture(white_);
+    if (field_tex_.id != 0) UnloadTexture(field_tex_);
 }
 
 
@@ -165,6 +194,9 @@ void Renderer::draw_world(const SimState& state, const RenderView& view) {
         EndShaderMode();
         EndBlendMode();
     }
+
+    // --------- FIELD OVERLAY --------- //
+    if (view.effects.field_overlay && view.field) draw_field(*view.field, world.width, world.height);
 
     // --------- PARTICLES (far layer moves less with the camera: parallax) --------- //
     if (view.effects.particles) {
