@@ -35,7 +35,8 @@ add_executable(life_sim_tests
     test_division.cpp
     test_look.cpp
     test_space.cpp
-    test_mating.cpp)
+    test_mating.cpp
+    test_family.cpp)
 target_link_libraries(life_sim_tests PRIVATE life_sim_core life_sim_bench_lib life_sim_inspect life_sim_look GTest::gtest_main)
 
 target_compile_definitions(life_sim_tests PRIVATE LIFE_SIM_ASSET_DIR="${PROJECT_SOURCE_DIR}/assets")

@@ -111,7 +111,8 @@ int main(int argc, char** argv) {
             const ProfileClock::time_point start = ProfileClock::now();
             const RenderView view = { sim.world_width, sim.world_height, sim.min_depth_light, sim.raw_sun,
                                       sim.tick, lens, sim.force_params, effects,
-                                      static_cast<float>(GetTime()), GetFrameTime() };
+                                      static_cast<float>(GetTime()), GetFrameTime(),
+                                      inspector_family(inspector, sim.state) };
             renderer.render(sim.state, view);
             BeginMode2D(renderer.camera());
             draw_inspector_world(inspector, sim.state);

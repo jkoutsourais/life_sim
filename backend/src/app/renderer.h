@@ -25,6 +25,7 @@ struct RenderView {
     Effects effects;
     float time;             // seconds since start (animation)
     float frame_dt;         // seconds since last frame (trail fade)
+    const std::vector<uint8_t>* family;   // optional: dim non-family cells
 };
 
 class Renderer {

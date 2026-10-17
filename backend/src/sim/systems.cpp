@@ -44,6 +44,8 @@ size_t add_cell(SimState& state, uint64_t tick) {
     state.cell_id[i] = state.next_cell_id++;
     state.birth_tick[i] = tick;
     state.last_repro_tick[i] = UINT64_MAX;   // never reproduced
+    state.lineage.parent.push_back(no_parent);   // registry index == cell_id
+    state.lineage.generation.push_back(0);
     return i;
 }
 
@@ -53,6 +55,13 @@ size_t add_cell(SimState& state, uint64_t tick) {
 void set_genome(SimState& state, size_t index, const Genome& genome) {
     state.genome[index] = genome;
     state.grn[index] = compile_grn(genome);
+}
+
+
+void set_primary_parent(SimState& state, size_t child_index, uint64_t parent_id) {
+    const uint64_t child = state.cell_id[child_index];
+    state.lineage.parent[child] = parent_id;
+    state.lineage.generation[child] = state.lineage.generation[parent_id] + 1;
 }
 
 
@@ -224,6 +233,7 @@ void apply_division(SimState& state, const ReproductionParams& r, const Mutation
         CellRng mutation_rng(seed, state.cell_id[i], tick, RNG_OP_MUTATE);
         mutate_genome(genome, mutation_rng, mp, dt, state.next_gene_id);
         set_genome(state, d, genome);
+        set_primary_parent(state, d, state.cell_id[i]);
     }
 }
 
@@ -291,6 +301,7 @@ void apply_mating(SimState& state, const SpatialHash& hash, const ReproductionPa
         state.energy[d] = give_i + give_j;
         state.hue[d] = hue;
         set_genome(state, d, genome);
+        set_primary_parent(state, d, state.cell_id[i_fitter ? i : j]);
     }
 }
 

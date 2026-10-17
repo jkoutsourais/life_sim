@@ -445,6 +445,17 @@ void inspector_after_tick(InspectorState& insp, const SimState& state, uint64_t 
 }
 
 
+// Family mask for the renderer: rebuilt each frame from the primary pin.
+const std::vector<uint8_t>* inspector_family(InspectorState& insp, const SimState& state) {
+    if (!insp.highlight_family || !insp.pins[0].index) {
+        insp.family.clear();
+        return nullptr;
+    }
+    insp.family = family_mask(state, *insp.pins[0].id, insp.family_generations);
+    return &insp.family;
+}
+
+
 // --------- F. WORLD OVERLAY --------- //
 
 void draw_inspector_world(const InspectorState& insp, const SimState& state) {
@@ -519,7 +530,22 @@ void draw_inspector_panels(InspectorState& insp, const Simulation& sim) {
         const std::array<float, max_genome_size>& expr = sim.state.expr[i];
 
         draw_cell_info(sim.state, i, sim);
-        if (k == 0) ImGui::Checkbox("follow with camera", &insp.follow);
+        if (k == 0) {
+            ImGui::Checkbox("follow with camera", &insp.follow);
+            ImGui::SameLine();
+            ImGui::Checkbox("highlight family", &insp.highlight_family);
+            if (insp.highlight_family) {
+                ImGui::SetNextItemWidth(160.f);
+                ImGui::SliderInt("generations back", &insp.family_generations, 0, 20);
+                int relatives = 0;
+                for (uint8_t f : insp.family) relatives += f;
+                ImGui::SameLine();
+                ImGui::TextDisabled("%d living", relatives);
+                item_tooltip("Everyone descended from this cell's ancestor that many generations up its "
+                             "primary line (its dividing parent, or the fitter parent of a sexual birth). "
+                             "0 = this cell and its descendants; 1 adds siblings; more widens to the clan.");
+            }
+        }
         else        ImGui::TextDisabled("shift+click another cell to swap the comparison");
         ImGui::SameLine();
         ImGui::TextDisabled("   E: close");

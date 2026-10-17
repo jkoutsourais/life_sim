@@ -1,6 +1,6 @@
 # Gate 09 — Sexual reproduction: two sexes + crossover (roadmap step 5)
 
-Status: built — tests green, awaiting manual checks
+Status: manual checks passed — closes when CI is green after push
 Roadmap: step 5 (ROADMAP §3.11)
 
 ## Addition
@@ -52,9 +52,9 @@ divided). `mate` threshold: same energy gate as division (0.6).
 | `Determinism.SameSeedSameStateWithMating` | still deterministic |
 
 ## Manual checks
-- [ ] Sexual offspring appear (inspector: a cell's parents — or count births by kind).
-- [ ] Some lineages lean sexual, some asexual, over a long run.
-- [ ] Hybrid colours visible where two families meet.
+- [x] Sexual offspring appear (inspector: a cell's parents — or count births by kind).
+- [x] Some lineages lean sexual, some asexual, over a long run.
+- [x] Hybrid colours visible where two families meet.
 
 ## Notes
 - Crowding/contact comes from the step-4 spatial hash.

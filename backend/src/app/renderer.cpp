@@ -110,7 +110,7 @@ void Renderer::ensure_scene_target() {
 // --------------------------------------------------------------------- //
 
 void Renderer::render(const SimState& state, const RenderView& view) {
-    build_cell_quads(state, view.lens, view.tick, view.forces, quads_);
+    build_cell_quads(state, view.lens, view.tick, view.forces, quads_, view.family);
     if (view.effects.trails) update_trails(view);
 
     const bool post = post_shader_.ready && view.effects.vignette;

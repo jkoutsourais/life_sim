@@ -88,7 +88,8 @@ Rgb cell_colour(Lens lens, const SimState& s, size_t i, uint64_t tick, const For
 }
 
 
-void build_cell_quads(const SimState& s, Lens lens, uint64_t tick, const ForceParams& f, std::vector<CellQuad>& out) {
+void build_cell_quads(const SimState& s, Lens lens, uint64_t tick, const ForceParams& f, std::vector<CellQuad>& out,
+                      const std::vector<uint8_t>* family) {
     out.resize(s.x.size());
     for (size_t i = 0; i < s.x.size(); ++i) {
         const float r = s.radius[i];
@@ -101,6 +102,10 @@ void build_cell_quads(const SimState& s, Lens lens, uint64_t tick, const ForcePa
                    static_cast<uint8_t>(std::lround(energy * 255.f)),
                    moving ? std::atan2(fy, fx) * 57.2957795f : 0.f,
                    static_cast<uint8_t>(std::lround(thrust * 255.f)) };
+        if (family && i < family->size() && !(*family)[i]) {   // not family: fade into the water
+            Rgb& c = out[i].colour;
+            c = { static_cast<uint8_t>(c.r / 4), static_cast<uint8_t>(c.g / 4), static_cast<uint8_t>(c.b / 4) };
+        }
     }
 }
 

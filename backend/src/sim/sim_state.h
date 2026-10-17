@@ -5,6 +5,16 @@
 
 #include "genome.h"
 
+// Every cell ever born, indexed by cell_id (ids are dense: 0, 1, 2, ...). Primary parent
+// = the dividing parent, or the fitter parent of a sexual offspring. Outlives the cells,
+// so relationships survive deaths. Not a per-cell field (not in for_each_field).
+const uint64_t no_parent = UINT64_MAX;
+
+struct BirthRegistry {
+    std::vector<uint64_t> parent;
+    std::vector<uint32_t> generation;
+};
+
 struct SimState {
     std::vector<float> x, y, vx, vy, radius, energy, view_distance, current_sun_intensity;
     std::vector<float> crowding;   // 0..1, how hard neighbours press on this cell (sensed by the GRN)
@@ -16,6 +26,7 @@ struct SimState {
     std::vector<uint64_t> cell_id;
     std::vector<uint64_t> birth_tick;
     std::vector<uint64_t> last_repro_tick;   // tick of the last division/mating (one per tick)
+    BirthRegistry lineage;
     uint64_t next_cell_id = 0;
     uint64_t next_gene_id = max_genome_size;   // founders use ids 0..G-1; mutation hands out the rest
 };

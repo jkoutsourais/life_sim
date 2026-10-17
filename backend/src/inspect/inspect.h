@@ -60,6 +60,13 @@ struct Selection {
     void update(const SimState& state, uint64_t tick);
 };
 
+// --------- FAMILY (readability R-2) --------- //
+// Ancestor `generations` steps up the primary line (stops at a founder).
+uint64_t ancestor_of(const SimState& state, uint64_t cell_id, int generations);
+// 1 for every living cell descended (along primary lines) from the selected cell's
+// ancestor `generations_back` steps up; index-aligned with the state.
+std::vector<uint8_t> family_mask(const SimState& state, uint64_t cell_id, int generations_back);
+
 // --------- GENE NAMES + GRAPH LAYOUT --------- //
 
 std::string gene_name(int slot);

@@ -74,7 +74,9 @@ const char* const shader_post = "post.fs";
 const char* const all_shaders[] = { shader_cell, shader_rays, shader_post };
 
 // Rebuilds `out` (replaces its contents) with one quad per cell.
-void build_cell_quads(const SimState& state, Lens lens, uint64_t tick, const ForceParams& forces, std::vector<CellQuad>& out);
+// family (optional, index-aligned): cells with 0 are dimmed (family highlight).
+void build_cell_quads(const SimState& state, Lens lens, uint64_t tick, const ForceParams& forces, std::vector<CellQuad>& out,
+                      const std::vector<uint8_t>* family = nullptr);
 
 // Surface water colour from the raw sun curve (-1..1): deep blue night, warm at
 // sunrise/sunset (raw ~ 0), blue at noon.

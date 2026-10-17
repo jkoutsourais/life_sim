@@ -40,6 +40,30 @@ void Selection::update(const SimState& state, uint64_t tick) {
 }
 
 
+// --------- FAMILY --------- //
+
+uint64_t ancestor_of(const SimState& state, uint64_t cell_id, int generations) {
+    uint64_t id = cell_id;
+    for (int k = 0; k < generations && state.lineage.parent[id] != no_parent; ++k) id = state.lineage.parent[id];
+    return id;
+}
+
+std::vector<uint8_t> family_mask(const SimState& state, uint64_t cell_id, int generations_back) {
+    const uint64_t root = ancestor_of(state, cell_id, generations_back);
+    const uint32_t root_gen = state.lineage.generation[root];
+    std::vector<uint8_t> mask(state.x.size(), 0);
+    for (size_t i = 0; i < state.x.size(); ++i) {
+        // walk up exactly (generation - root generation) steps: lands on root iff descended from it
+        uint64_t id = state.cell_id[i];
+        const uint32_t gen = state.lineage.generation[id];
+        if (gen < root_gen) continue;
+        for (uint32_t k = gen; k > root_gen; --k) id = state.lineage.parent[id];
+        mask[i] = id == root;
+    }
+    return mask;
+}
+
+
 // --------- GENE NAMES + GRAPH LAYOUT --------- //
 
 std::string gene_name(int slot) {
