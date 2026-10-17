@@ -143,6 +143,7 @@ int main(int argc, char** argv) {
                 }
                 ImGui::EndCombo();
             }
+            ImGui::SetItemTooltip("%s", lens_legend(lens));
             if (lens != Lens::Lineage) {
                 // legend: the shared dark -> bright ramp
                 const ImVec2 p = ImGui::GetCursorScreenPos();
@@ -154,8 +155,11 @@ int main(int argc, char** argv) {
                                         IM_COL32(c.r, c.g, c.b, 255));
                 }
                 ImGui::Dummy(ImVec2(w, 10.f));
+                const LensEnds ends = lens_ends(lens);
+                ImGui::TextDisabled("%s", ends.low);
+                ImGui::SameLine(ImGui::GetCursorStartPos().x + w - ImGui::CalcTextSize(ends.high).x);
+                ImGui::TextDisabled("%s", ends.high);
             }
-            ImGui::TextDisabled("%s", lens_legend(lens));
             if (ImGui::CollapsingHeader("effects")) {
                 ImGui::BeginDisabled(!renderer.cell_shader_ready());
                 ImGui::Checkbox("cell shader", &effects.cell_shader);

@@ -40,6 +40,17 @@ const char* lens_legend(Lens lens) {
     }
 }
 
+LensEnds lens_ends(Lens lens) {
+    switch (lens) {
+        case Lens::Energy:         return { "empty", "full" };
+        case Lens::Photosynthesis: return { "off", "flat out" };
+        case Lens::Thrust:         return { "idle", "full thrust" };
+        case Lens::Age:            return { "newborn", "2+ days" };
+        case Lens::InternalGenes:  return { "none", "all 12" };
+        default:                   return { "", "" };
+    }
+}
+
 Lens next_lens(Lens lens) {
     return static_cast<Lens>((static_cast<int>(lens) + 1) % static_cast<int>(Lens::Count));
 }

@@ -14,7 +14,14 @@
 enum class Lens { Lineage, Energy, Photosynthesis, Thrust, Age, InternalGenes, Count };
 
 const char* lens_name(Lens lens);
-const char* lens_legend(Lens lens);   // what dark / bright mean for this lens
+const char* lens_legend(Lens lens);   // one-line explanation (combo tooltip)
+
+// One word (or two) for each end of a lens's dark -> bright scale.
+struct LensEnds {
+    const char* low;
+    const char* high;
+};
+LensEnds lens_ends(Lens lens);
 Lens next_lens(Lens lens);
 
 // 0..1 for the non-lineage lenses (clamped).
