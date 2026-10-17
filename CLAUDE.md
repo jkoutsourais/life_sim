@@ -16,3 +16,7 @@
   pushes on a red suite. Never use `--no-verify`.
 - Build/test from `backend/`: `cmake --build --preset default` then
   `ctest --preset default`.
+- **UI text describes the world, never the project.** No roadmap steps, gates,
+  "not wired yet", "reserved for later" or "will become" in any user-visible string
+  (tooltips, labels, gene descriptions). Say what something does *now*, in-world
+  (e.g. "has no effect: there's no oxygen in this water"). Code comments may refer to steps.

@@ -186,7 +186,7 @@ void draw_grn_graph(const Genome& g, const std::array<float, max_genome_size>& e
     };
     group(MOTILITY_X, MOTILITY_Y_NEG, "movement", true);
     group(PHOTOSYNTHESIS, OUTPUT_USED_END - 1, "metabolism & reproduction", true);
-    group(POS_ID_START, POS_ID_START + POS_ID_COUNT - 1, "positional identity (dormant)", false);
+    group(POS_ID_START, POS_ID_START + POS_ID_COUNT - 1, "positional identity (inactive)", false);
 
     // edges first so nodes draw on top
     for (int to = OUTPUT_START; to < max_genome_size; ++to) {

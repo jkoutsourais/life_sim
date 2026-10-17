@@ -23,7 +23,7 @@ void draw_toolbar(Tool& tool, float bottom_offset) {
                                    ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
                                    ImGuiWindowFlags_NoFocusOnAppearing;
     ImGui::Begin("##toolbar", nullptr, flags);
-    tool_button(tool, Tool::Select, "Select (V)", "Default pointer. Does nothing yet; will become general selection.");
+    tool_button(tool, Tool::Select, "Select (V)", "Default pointer.");
     ImGui::SameLine();
     tool_button(tool, Tool::Inspect, "Inspect (I)",
                 "Click a cell to inspect it; shift+click adds a second to compare (max 2).\n"

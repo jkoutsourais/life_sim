@@ -83,8 +83,8 @@ std::string gene_name(int slot) {
         case PHAGOCYTOSIS:   return "phagocytosis";
         default: break;
     }
-    if (slot < OUTPUT_START)   return "reserved_in_" + std::to_string(slot);
-    if (slot < POS_ID_START)   return "reserved_out_" + std::to_string(slot);
+    if (slot < OUTPUT_START)   return "unused_in_" + std::to_string(slot);
+    if (slot < POS_ID_START)   return "unused_out_" + std::to_string(slot);
     if (slot < INTERNAL_START) return "pos_id_" + std::to_string(slot - POS_ID_START);
     return "internal_" + std::to_string(slot - INTERNAL_START);
 }
@@ -122,17 +122,16 @@ std::string gene_description(int slot) {
             return "Per-tick willingness to mate. Two touching cells of opposite sex that both want "
                    "to (and have energy >= 0.6) make one offspring that mixes both genomes.";
         case RESPIRATION:
-            return "Reserved for burning energy with oxygen once the gas cycle exists (step 7). "
-                   "Not wired yet.";
+            return "Has no effect on the cell: there's no oxygen in this water to burn energy with.";
         case PHAGOCYTOSIS:
-            return "Will be how strongly the cell eats touching neighbours (step 8). Not wired yet.";
+            return "Has no effect on the cell: cells here can't eat each other.";
         default: break;
     }
-    if (slot < OUTPUT_START) return "Reserved input slot for a future sense (crowding, chemicals, ...). Inactive.";
-    if (slot < POS_ID_START) return "Reserved output slot for a future behaviour (secretion, contraction, ...). Inactive.";
+    if (slot < OUTPUT_START) return "Unused input slot. Inactive in every cell.";
+    if (slot < POS_ID_START) return "Unused output slot. Inactive in every cell.";
     if (slot < INTERNAL_START) {
-        return "Positional-identity gene (Hox-like): will label where a cell sits in a body. "
-               "Reserved and dormant until step 11.";
+        return "Positional-identity gene (Hox-like): labels where a cell sits in a body. "
+               "Inactive in every cell.";
     }
     return "Hidden gene: no direct effect on the cell. It acts as memory and computation by "
            "regulating other genes. Evolution can switch it on or off.";

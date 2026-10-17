@@ -201,8 +201,8 @@ int main(int argc, char** argv) {
                 ImGui::Checkbox("vignette", &effects.vignette);
                 ImGui::SameLine();
                 ImGui::Checkbox("presence field", &effects.field_overlay);
-                ImGui::SetItemTooltip("Where cells are and have recently been: every cell deposits into a grid "
-                                      "that spreads and fades over ~10 s (roadmap step 6).");
+                ImGui::SetItemTooltip("Where cells are and have recently been: every cell leaves a trace "
+                                      "that spreads and fades over ~10 s.");
                 ImGui::TextDisabled("cost of each shows in the profiler's render time");
             }
             ImGui::Separator();
