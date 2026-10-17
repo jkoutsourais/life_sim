@@ -76,8 +76,9 @@ Done:
 - [Gate 07b — cell rendering](docs/gates/07b-cell-rendering.md): batched quads + cell shader, ~40 fps at 100k cells (passed)
 - [Gate 07c — atmosphere](docs/gates/07c-atmosphere.md): tails, trails, light rays, particles, vignette — step 3V complete (passed)
 - [Gate 08 — cells occupy space](docs/gates/08-occupy-space.md): roadmap step 4 — spatial hash, repulsion, crowding sense, shading, 4× world (passed)
+- [Gate 09 — sexual reproduction](docs/gates/09-sexual-reproduction.md): roadmap step 5 — two sexes, gene-ID crossover, hybrid colours (passed)
 
-Next: step 5 (sexual reproduction), or readability track R-2 (family highlight).
+Next: closing Gates 08b (history plots) and 10 (family highlight); then step 6 (diffusing fields) or readability R-1 (named clades).
 
 ## Editor / IntelliSense
 

@@ -1,6 +1,6 @@
 # Gate 09 — Sexual reproduction: two sexes + crossover (roadmap step 5)
 
-Status: manual checks passed — closes when CI is green after push
+Status: passed (2026-10-16) — CI run 38990228957 green, manual checks confirmed
 Roadmap: step 5 (ROADMAP §3.11)
 
 ## Addition
