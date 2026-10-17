@@ -1,6 +1,6 @@
 # Gate 08 — Cells occupy space (roadmap step 4)
 
-Status: built — tests green, awaiting manual checks
+Status: passed (2026-10-16) — CI run 38985970673 green; perf: physics N^1.15, hash N^1.02
 Roadmap: step 4
 
 ## Addition
@@ -56,7 +56,7 @@ Roadmap: step 4
 - [x] Dense regions pack instead of overlapping; coincident cells pop apart.
 - [x] Cells jostle for the lit band at fast-forward; population levels off on its own.
 - [x] Inspector: `crowding` input lights up in packed areas.
-- [ ] Perf report: `update_physics` (+ hash) stays ≈ N¹.
+- [x] Perf report: `update_physics` (+ hash) stays ≈ N¹.
 
 ## Notes
 - First CI perf report flagged physics/hash at N^1.8: the bench packed up to 128k

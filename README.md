@@ -75,8 +75,9 @@ Done:
 - [Gate 07a — lineage colour](docs/gates/07a-lineage-colour.md): hue families, colour-by lenses (C), day-tinted water (passed)
 - [Gate 07b — cell rendering](docs/gates/07b-cell-rendering.md): batched quads + cell shader, ~40 fps at 100k cells (passed)
 - [Gate 07c — atmosphere](docs/gates/07c-atmosphere.md): tails, trails, light rays, particles, vignette — step 3V complete (passed)
+- [Gate 08 — cells occupy space](docs/gates/08-occupy-space.md): roadmap step 4 — spatial hash, repulsion, crowding sense, shading, 4× world (passed)
 
-Next: step 4 (cells occupy space: spatial hash, soft repulsion, crowding sense; retires the population cap).
+Next: step 5 (sexual reproduction), or readability track R-2 (family highlight).
 
 ## Editor / IntelliSense
 
