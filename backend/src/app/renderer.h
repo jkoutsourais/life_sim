@@ -28,6 +28,7 @@ struct RenderView {
     float frame_dt;         // seconds since last frame (trail fade)
     const std::vector<uint8_t>* family;   // optional: dim non-family cells
     const ScalarField* field;             // optional: drawn when effects.field_overlay
+    const std::vector<Rgb>* clade_colours;   // optional: per-cell colours for the clade lens
 };
 
 class Renderer {

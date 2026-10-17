@@ -50,7 +50,7 @@ if (LIFE_SIM_TRACY)
 endif()
 
 # --- inspector logic (graphics-free so it can be tested; the app draws it) ---
-add_library(life_sim_inspect STATIC src/inspect/inspect.cpp)
+add_library(life_sim_inspect STATIC src/inspect/inspect.cpp src/inspect/clades.cpp)
 target_include_directories(life_sim_inspect PUBLIC src/inspect)
 target_link_libraries(life_sim_inspect PUBLIC life_sim_core)
 

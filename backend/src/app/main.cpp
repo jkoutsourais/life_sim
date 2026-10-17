@@ -1,6 +1,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <numeric>
+#include <string>
 #include "raylib.h"
 
 #include "simulation.h"
@@ -8,6 +9,7 @@
 #include "profiler_panel.h"
 #include "inspector_panel.h"
 #include "toolbar.h"
+#include "clades.h"
 #include "rlImGui.h"
 #include "imgui.h"
 #include "implot.h"
@@ -38,6 +40,12 @@ int main(int argc, char** argv) {
     InspectorState inspector;
     Tool tool = Tool::Select;
     Lens lens = Lens::Lineage;
+    CladeTracker clades;
+    uint64_t last_recluster_tick = 0;
+    bool recluster_requested = true;
+    int highlighted_clade = unclassified;
+    std::vector<Rgb> clade_colours;
+    std::vector<uint8_t> clade_mask;
     float profiler_bar_height = 0.f;
     bool crosshair_shown = false;
     const auto after_tick = [&] { inspector_after_tick(inspector, sim.state, sim.tick); };
@@ -73,6 +81,23 @@ int main(int argc, char** argv) {
         ticks_this_frame = static_cast<int>(sim.tick - tick_before);
 
         renderer.update_camera(sim.world_width, sim.world_height);
+
+        // --------- CLADES (every 10 s of sim time, or on request) --------- //
+        if (recluster_requested || sim.tick >= last_recluster_tick + 600) {
+            clades.recluster(sim.state);
+            last_recluster_tick = sim.tick;
+            recluster_requested = false;
+        }
+        const bool want_clade_colours = lens == Lens::Clade || highlighted_clade != unclassified;
+        if (want_clade_colours) clades.cell_colours(sim.state, clade_colours);
+        const std::vector<uint8_t>* highlight = nullptr;
+        if (highlighted_clade != unclassified) {
+            clade_mask.assign(sim.state.x.size(), 0);
+            for (size_t i = 0; i < sim.state.x.size(); ++i) {
+                clade_mask[i] = clades.clade_for(sim.state, sim.state.cell_id[i]) == highlighted_clade;
+            }
+            highlight = &clade_mask;
+        }
 
         // --------- TOOLS + INSPECTOR INPUT --------- //
         const ImGuiIO& io = ImGui::GetIO();
@@ -112,7 +137,8 @@ int main(int argc, char** argv) {
             const RenderView view = { sim.world_width, sim.world_height, sim.min_depth_light, sim.raw_sun,
                                       sim.tick, lens, sim.force_params, effects,
                                       static_cast<float>(GetTime()), GetFrameTime(),
-                                      inspector_family(inspector, sim.state), &sim.presence };
+                                      highlight ? highlight : inspector_family(inspector, sim.state), &sim.presence,
+                                      want_clade_colours ? &clade_colours : nullptr };
             renderer.render(sim.state, view);
             BeginMode2D(renderer.camera());
             draw_inspector_world(inspector, sim.state);
@@ -183,6 +209,39 @@ int main(int argc, char** argv) {
             ImGui::TextDisabled("I: inspect tool   V: select tool   E: back out");
             ImGui::End();
             draw_inspector_panels(inspector, sim);
+
+            // --------- CLADE LEGEND --------- //
+            if (lens == Lens::Clade || highlighted_clade != unclassified) {
+                ImGui::SetNextWindowPos(ImVec2(10.f, 330.f), ImGuiCond_FirstUseEver);
+                ImGui::Begin("clades");
+                ImGui::TextDisabled("cells grouped by working genome; re-grouped every 10 s");
+                ImGui::SetNextItemWidth(140.f);
+                if (ImGui::SliderFloat("similarity threshold", &clades.threshold, 0.5f, 6.f, "%.1f")) recluster_requested = true;
+                ImGui::SetItemTooltip("Lower = stricter: more, smaller clades. Higher = looser: fewer, bigger ones.");
+                if (ImGui::Button("recluster now")) recluster_requested = true;
+                if (highlighted_clade != unclassified) {
+                    ImGui::SameLine();
+                    if (ImGui::Button("clear highlight")) highlighted_clade = unclassified;
+                }
+                const size_t total = std::max<size_t>(1, sim.state.x.size());
+                int shown = 0;
+                for (const Clade& c : clades.clades) {
+                    if (++shown > 12) {
+                        ImGui::TextDisabled("+ %zu smaller clades", clades.clades.size() - 12);
+                        break;
+                    }
+                    const Rgb col = clades.colour_of(c.id);
+                    ImGui::ColorButton(("##swatch" + std::to_string(c.id)).c_str(), ImVec4(col.r / 255.f, col.g / 255.f, col.b / 255.f, 1.f),
+                                       ImGuiColorEditFlags_NoTooltip, ImVec2(14.f, 14.f));
+                    ImGui::SameLine();
+                    char label[64];
+                    std::snprintf(label, sizeof(label), "clade %d   %d cells (%.0f%%)", c.id, c.members, 100.0 * c.members / total);
+                    if (ImGui::Selectable(label, highlighted_clade == c.id)) {
+                        highlighted_clade = highlighted_clade == c.id ? unclassified : c.id;
+                    }
+                }
+                ImGui::End();
+            }
             profiler_bar_height = draw_profiler_panel(sim.profile, frame_history, ticks_this_frame);
             draw_toolbar(tool, profiler_bar_height);
             rlImGuiEnd();

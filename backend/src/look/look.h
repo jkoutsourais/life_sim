@@ -11,7 +11,7 @@
 // What colour things are; the renderer only draws what this decides.
 
 // Colour-by lenses: same cells, different question. C cycles them.
-enum class Lens { Lineage, Energy, Photosynthesis, Thrust, Age, InternalGenes, Count };
+enum class Lens { Lineage, Clade, Energy, Photosynthesis, Thrust, Age, InternalGenes, Count };
 
 const char* lens_name(Lens lens);
 const char* lens_legend(Lens lens);   // one-line explanation (combo tooltip)
@@ -22,6 +22,7 @@ struct LensEnds {
     const char* high;
 };
 LensEnds lens_ends(Lens lens);
+bool lens_has_scale(Lens lens);   // false for categorical lenses (lineage, clade)
 Lens next_lens(Lens lens);
 
 // 0..1 for the non-lineage lenses (clamped).
@@ -82,8 +83,9 @@ const char* const all_shaders[] = { shader_cell, shader_rays, shader_post };
 
 // Rebuilds `out` (replaces its contents) with one quad per cell.
 // family (optional, index-aligned): cells with 0 are dimmed (family highlight).
+// clade_colours (optional, index-aligned): the colours the clade lens uses.
 void build_cell_quads(const SimState& state, Lens lens, uint64_t tick, const ForceParams& forces, std::vector<CellQuad>& out,
-                      const std::vector<uint8_t>* family = nullptr);
+                      const std::vector<uint8_t>* family = nullptr, const std::vector<Rgb>* clade_colours = nullptr);
 
 // Surface water colour from the raw sun curve (-1..1): deep blue night, warm at
 // sunrise/sunset (raw ~ 0), blue at noon.

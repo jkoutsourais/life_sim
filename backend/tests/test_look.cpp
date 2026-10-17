@@ -281,7 +281,7 @@ TEST(Assets, ShadersAvoidReservedWords) {
 TEST(Lens, ScaleEndsAreLabelled) {
     for (int k = 0; k < static_cast<int>(Lens::Count); ++k) {
         const Lens lens = static_cast<Lens>(k);
-        if (lens == Lens::Lineage) continue;   // no scale: colour = family
+        if (!lens_has_scale(lens)) continue;   // categorical: colour = family / clade
         const LensEnds ends = lens_ends(lens);
         EXPECT_GT(std::strlen(ends.low), 0u) << lens_name(lens);
         EXPECT_GT(std::strlen(ends.high), 0u) << lens_name(lens);

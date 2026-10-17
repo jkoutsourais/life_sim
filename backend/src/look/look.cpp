@@ -19,6 +19,7 @@ Rgb lerp(Rgb a, Rgb b, float t) {
 const char* lens_name(Lens lens) {
     switch (lens) {
         case Lens::Lineage:        return "lineage";
+        case Lens::Clade:          return "clade";
         case Lens::Energy:         return "energy";
         case Lens::Photosynthesis: return "photosynthesis";
         case Lens::Thrust:         return "thrust";
@@ -31,6 +32,7 @@ const char* lens_name(Lens lens) {
 const char* lens_legend(Lens lens) {
     switch (lens) {
         case Lens::Lineage:        return "colour families = related cells (hue drifts a little per division)";
+        case Lens::Clade:          return "colour = clade: cells grouped by how similar their working genomes are (see the clade legend)";
         case Lens::Energy:         return "dark = empty, bright = full (1.0)";
         case Lens::Photosynthesis: return "dark = switched off, bright = photosynthesizing flat out";
         case Lens::Thrust:         return "dark = idle, bright = full thrust";
@@ -49,6 +51,10 @@ LensEnds lens_ends(Lens lens) {
         case Lens::InternalGenes:  return { "none", "all 12" };
         default:                   return { "", "" };
     }
+}
+
+bool lens_has_scale(Lens lens) {
+    return lens != Lens::Lineage && lens != Lens::Clade;
 }
 
 Lens next_lens(Lens lens) {
@@ -95,12 +101,13 @@ Rgb lens_gradient(float t) {
 
 Rgb cell_colour(Lens lens, const SimState& s, size_t i, uint64_t tick, const ForceParams& f) {
     if (lens == Lens::Lineage) return lineage_colour(s.hue[i]);
+    if (lens == Lens::Clade) return { 70, 70, 78 };   // no clade data passed: grey
     return lens_gradient(lens_value(lens, s, i, tick, f));
 }
 
 
 void build_cell_quads(const SimState& s, Lens lens, uint64_t tick, const ForceParams& f, std::vector<CellQuad>& out,
-                      const std::vector<uint8_t>* family) {
+                      const std::vector<uint8_t>* family, const std::vector<Rgb>* clade_colours) {
     out.resize(s.x.size());
     for (size_t i = 0; i < s.x.size(); ++i) {
         const float r = s.radius[i];
@@ -109,7 +116,8 @@ void build_cell_quads(const SimState& s, Lens lens, uint64_t tick, const ForcePa
         const float fy = s.expr[i][MOTILITY_Y] - s.expr[i][MOTILITY_Y_NEG];
         const float thrust = lens_value(Lens::Thrust, s, i, tick, f);
         const bool moving = fx != 0.f || fy != 0.f;
-        out[i] = { s.x[i] - r, s.y[i] - r, 2.f * r, cell_colour(lens, s, i, tick, f),
+        const bool by_clade = lens == Lens::Clade && clade_colours && i < clade_colours->size();
+        out[i] = { s.x[i] - r, s.y[i] - r, 2.f * r, by_clade ? (*clade_colours)[i] : cell_colour(lens, s, i, tick, f),
                    static_cast<uint8_t>(std::lround(energy * 255.f)),
                    moving ? std::atan2(fy, fx) * 57.2957795f : 0.f,
                    static_cast<uint8_t>(std::lround(thrust * 255.f)) };
