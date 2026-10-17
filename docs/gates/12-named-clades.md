@@ -1,6 +1,6 @@
 # Gate 12 — Named clades (readability R-1)
 
-Status: built — tests green, awaiting manual checks
+Status: manual checks passed — closes when CI is green after push
 Roadmap: readability track R-1
 
 ## Addition
@@ -50,6 +50,6 @@ Roadmap: readability track R-1
 - Clicking a clade in the legend highlights it (takes priority over family highlight).
 
 ## Manual checks
-- [ ] Clade lens shows a few clear colour regions; unclassified cells grey.
-- [ ] Legend counts make sense; clicking a clade highlights it.
-- [ ] Colours stay put across reclusterings while the population evolves.
+- [x] Clade lens shows a few clear colour regions; unclassified cells grey.
+- [x] Legend counts make sense; clicking a clade highlights it.
+- [x] Colours stay put across reclusterings while the population evolves.

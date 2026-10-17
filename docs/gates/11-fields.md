@@ -1,6 +1,6 @@
 # Gate 11 — A field, not just particles (roadmap step 6)
 
-Status: built — tests green, awaiting manual checks
+Status: manual checks passed — closes when CI is green after push
 Roadmap: step 6. Shared substrate for the gas cycle (step 7) and chemical
 signalling (step 10).
 
@@ -42,5 +42,5 @@ signalling (step 10).
 | `Field.WorkScalesWithGridNotCells` | step cost independent of cell count |
 
 ## Manual checks
-- [ ] Overlay shows a density map that follows the population and fades behind it.
-- [ ] Profiler: `update_fields` small and flat as cells grow.
+- [x] Overlay shows a density map that follows the population and fades behind it.
+- [x] Profiler: `update_fields` small and flat as cells grow.
