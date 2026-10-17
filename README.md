@@ -79,8 +79,10 @@ Done:
 - [Gate 09 — sexual reproduction](docs/gates/09-sexual-reproduction.md): roadmap step 5 — two sexes, gene-ID crossover, hybrid colours (passed)
 - [Gate 08b — history plots](docs/gates/08b-history-plot.md): tabbed ImPlot history, 5 s / 1 day windows (passed)
 - [Gate 10 — family highlight](docs/gates/10-family-highlight.md): readability R-2, birth registry + highlight relatives (passed)
+- [Gate 11 — fields](docs/gates/11-fields.md): roadmap step 6 — diffusing grid fields, presence map (passed)
+- [Gate 12 — named clades](docs/gates/12-named-clades.md): readability R-1 — genome clustering, clade lens + legend (passed)
 
-Next: step 6 (diffusing fields), then readability R-1 (named clades).
+Next: Gate 13 / step 7 (CO₂/O₂ atmosphere) awaiting checks; then step 8 (eating) or R-3 (trait sliders).
 
 ## Editor / IntelliSense
 

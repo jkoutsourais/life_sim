@@ -93,17 +93,24 @@ void Renderer::draw_field(const ScalarField& f, float world_w, float world_h) {
         UnloadImage(img);
         SetTextureFilter(field_tex_, TEXTURE_FILTER_BILINEAR);
     }
-    float peak = f.baseline;
-    for (float v : f.values) peak = std::max(peak, v);
-    const float span = std::max(peak - f.baseline, 1e-6f);
+    // presence: 0 .. current peak. Gases: 0 .. 2x background, so background sits mid-scale.
+    float lo = f.baseline, span = 1e-6f;
+    if (f.floor >= 0.f) {
+        lo = 0.f;
+        span = 2.f * f.baseline;
+    } else {
+        float peak = f.baseline;
+        for (float v : f.values) peak = std::max(peak, v);
+        span = std::max(peak - f.baseline, 1e-6f);
+    }
     field_pixels_.resize(f.values.size() * 4);
     for (size_t k = 0; k < f.values.size(); ++k) {
-        const float t = std::clamp((f.values[k] - f.baseline) / span, 0.f, 1.f);
+        const float t = std::clamp((f.values[k] - lo) / span, 0.f, 1.f);
         const Rgb c = lens_gradient(t);
         field_pixels_[4 * k + 0] = c.r;
         field_pixels_[4 * k + 1] = c.g;
         field_pixels_[4 * k + 2] = c.b;
-        field_pixels_[4 * k + 3] = static_cast<uint8_t>(t * 170.f);
+        field_pixels_[4 * k + 3] = static_cast<uint8_t>((f.floor >= 0.f ? 0.75f : t) * 170.f);
     }
     UpdateTexture(field_tex_, field_pixels_.data());
     DrawTexturePro(field_tex_, { 0.f, 0.f, static_cast<float>(f.width), static_cast<float>(f.height) },

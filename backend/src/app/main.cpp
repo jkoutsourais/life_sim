@@ -137,7 +137,8 @@ int main(int argc, char** argv) {
             const RenderView view = { sim.world_width, sim.world_height, sim.min_depth_light, sim.raw_sun,
                                       sim.tick, lens, sim.force_params, effects,
                                       static_cast<float>(GetTime()), GetFrameTime(),
-                                      highlight ? highlight : inspector_family(inspector, sim.state), &sim.presence,
+                                      highlight ? highlight : inspector_family(inspector, sim.state),
+                                      effects.overlay_field == 1 ? &sim.co2 : effects.overlay_field == 2 ? &sim.o2 : &sim.presence,
                                       want_clade_colours ? &clade_colours : nullptr };
             renderer.render(sim.state, view);
             BeginMode2D(renderer.camera());
@@ -200,9 +201,13 @@ int main(int argc, char** argv) {
                 ImGui::Checkbox("particles", &effects.particles);
                 ImGui::Checkbox("vignette", &effects.vignette);
                 ImGui::SameLine();
-                ImGui::Checkbox("presence field", &effects.field_overlay);
-                ImGui::SetItemTooltip("Where cells are and have recently been: every cell leaves a trace "
-                                      "that spreads and fades over ~10 s.");
+                ImGui::Checkbox("field", &effects.field_overlay);
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(110.f);
+                ImGui::Combo("##overlay_field", &effects.overlay_field, "presence\0CO2\0O2\0");
+                ImGui::SetItemTooltip("presence: where cells are and have recently been.\n"
+                                      "CO2 / O2: dissolved gases. Photosynthesis uses CO2 and gives off O2; "
+                                      "respiration does the reverse. Dark = scarce, bright = plentiful.");
                 ImGui::TextDisabled("cost of each shows in the profiler's render time");
             }
             ImGui::Separator();

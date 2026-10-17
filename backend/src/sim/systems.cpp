@@ -309,13 +309,24 @@ void apply_mating(SimState& state, const SpatialHash& hash, const ReproductionPa
 // Light-only photosynthesis (roadmap step 2). Gain scales with how hard the GRN
 // photosynthesizes x this lineage's capacity x the light here; running it costs
 // something even in the dark, so switching it off is a real choice.
-void apply_photosynthesis(SimState& state, const MetabolismParams& m, float dt) {
+float gas_limit(float level, float half_saturation) {
+    level = std::max(level, 0.f);
+    return level * (1.f + half_saturation) / (level + half_saturation);
+}
+
+void apply_photosynthesis(SimState& state, const MetabolismParams& m, float dt, ScalarField* co2, ScalarField* o2) {
     const size_t n = state.x.size();
     for (size_t i = 0; i < n; ++i) {
         const float output = state.expr[i][PHOTOSYNTHESIS];
-        const float gain = m.photo_rate * output * state.grn[i].photo_capacity * state.current_sun_intensity[i];
+        float gain = m.photo_rate * output * state.grn[i].photo_capacity * state.current_sun_intensity[i];
+        if (co2) gain *= gas_limit(co2->sample(state.x[i], state.y[i]), m.gas_half_saturation);   // CO2-limited
         const float cost = m.photo_upkeep * output;
         state.energy[i] = std::min(state.energy[i] + (gain - cost) * dt, m.energy_max);
+
+        // the gas cycle: CO2 in, O2 out, in proportion to the energy made
+        const float gas = m.gas_per_energy * gain * dt;
+        if (co2 && gas > 0.f) co2->deposit(state.x[i], state.y[i], -gas);
+        if (o2 && gas > 0.f) o2->deposit(state.x[i], state.y[i], gas);
     }
 }
 
@@ -330,15 +341,33 @@ void update_fields(const SimState& state, ScalarField& presence, float presence_
 }
 
 
+void step_gases(ScalarField& co2, ScalarField& o2, float dt) {
+    co2.step(dt);
+    o2.step(dt);
+}
+
+
 // Marks starved cells dead; remove_dead_cells removes them at the end of the tick.
 // Base upkeep per tick plus a "brain size" cost: every active internal gene and
 // connection costs a little, so a bigger network has to earn its keep.
-void apply_energy_upkeep(SimState& state, float upkeep_rate, const MetabolismParams& m, float dt) {
+void apply_energy_upkeep(SimState& state, float upkeep_rate, const MetabolismParams& m, float dt,
+                         ScalarField* co2, ScalarField* o2) {
     const size_t n = state.energy.size();
     if (n == 0) return;
 
     Eigen::Map<Eigen::VectorXf>(state.energy.data(), n).array() -= upkeep_rate;
     for (size_t i = 0; i < n; ++i) {
+        // respiration: burning stores with O2 makes upkeep cheaper; uses O2, releases CO2
+        if (o2) {
+            const float o2_here = o2->sample(state.x[i], state.y[i]);
+            const float saving = upkeep_rate * m.respiration_saving * state.expr[i][RESPIRATION]
+                               * std::min(gas_limit(o2_here, m.gas_half_saturation), 1.f);
+            if (saving > 0.f) {
+                state.energy[i] += saving;
+                o2->deposit(state.x[i], state.y[i], -m.gas_per_energy * saving);
+                if (co2) co2->deposit(state.x[i], state.y[i], m.gas_per_energy * saving);
+            }
+        }
         const CompactGrn& c = state.grn[i];
         state.energy[i] -= (m.cost_per_internal_gene * c.internal_count + m.cost_per_connection * c.conn_count) * dt;
     }

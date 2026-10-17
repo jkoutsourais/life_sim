@@ -14,6 +14,7 @@ struct ScalarField {
     float diffusion = 0.f;     // world units^2 / s
     float decay = 0.f;         // 1 / s, toward baseline
     float baseline = 0.f;
+    float floor = -1e30f;      // values never go below this (0 for gases)
     std::vector<float> values, next, pending;
 
     uint64_t points_updated = 0;   // work counter (tests: cost depends on the grid, not cells)

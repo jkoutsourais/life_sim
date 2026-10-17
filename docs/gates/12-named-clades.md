@@ -1,6 +1,6 @@
 # Gate 12 — Named clades (readability R-1)
 
-Status: manual checks passed — closes when CI is green after push
+Status: passed (2026-10-16) — CI run 38992903609 green, manual checks confirmed
 Roadmap: readability track R-1
 
 ## Addition

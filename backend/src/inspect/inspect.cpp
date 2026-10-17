@@ -114,7 +114,8 @@ std::string gene_description(int slot) {
             return "Pushes the cell up toward the surface and the light. Works against motility_y+.";
         case PHOTOSYNTHESIS:
             return "How hard the cell photosynthesizes: energy gained = rate x this x the cell's "
-                   "capacity x light. Keeping it on costs a little even in the dark.";
+                   "capacity x light, limited by the CO2 around it. Uses CO2, gives off O2. "
+                   "Keeping it on costs a little even in the dark.";
         case DIVIDE:
             return "Per-tick chance of dividing once energy is at least 0.6. The daughter gets "
                    "half the energy (minus a cost) and a mutated copy of the genome.";
@@ -122,7 +123,8 @@ std::string gene_description(int slot) {
             return "Per-tick willingness to mate. Two touching cells of opposite sex that both want "
                    "to (and have energy >= 0.6) make one offspring that mixes both genomes.";
         case RESPIRATION:
-            return "Has no effect on the cell: there's no oxygen in this water to burn energy with.";
+            return "How much the cell burns its stores with oxygen. Makes upkeep up to half as costly "
+                   "where O2 is plentiful; uses O2 and gives off CO2.";
         case PHAGOCYTOSIS:
             return "Has no effect on the cell: cells here can't eat each other.";
         default: break;

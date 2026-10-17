@@ -1,6 +1,6 @@
 # Gate 11 — A field, not just particles (roadmap step 6)
 
-Status: manual checks passed — closes when CI is green after push
+Status: passed (2026-10-16) — CI run 38992903609 green, manual checks confirmed
 Roadmap: step 6. Shared substrate for the gas cycle (step 7) and chemical
 signalling (step 10).
 

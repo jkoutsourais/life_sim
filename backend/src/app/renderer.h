@@ -13,7 +13,8 @@ struct Effects {
     bool light_rays = true;
     bool particles = true;
     bool vignette = true;
-    bool field_overlay = false;   // presence field as a heat map
+    bool field_overlay = false;   // a field as a heat map
+    int overlay_field = 0;        // 0 presence, 1 CO2, 2 O2
 };
 
 // Everything the renderer reads besides the cells themselves.

@@ -79,7 +79,7 @@ void ScalarField::step(float dt) {
     // (2) this tick's deposits join, (3) exact exponential decay toward the baseline
     const float keep = std::exp(-decay * dt);
     for (size_t k = 0; k < values.size(); ++k) {
-        values[k] = baseline + (values[k] + pending[k] - baseline) * keep;
+        values[k] = std::max(baseline + (values[k] + pending[k] - baseline) * keep, floor);
         pending[k] = 0.f;
     }
 }
