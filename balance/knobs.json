@@ -1,0 +1,15 @@
+{
+  "_doc": "Knobs tools/balance_tune.py may sweep: [low, high], 'log' samples log-uniformly. Names = headless --set names.",
+  "knobs": {
+    "feed_rate":               { "range": [0.05, 0.6], "log": true },
+    "feed_efficiency":         { "range": [0.3, 0.8] },
+    "feed_ratio_start":        { "range": [0.8, 1.3] },
+    "feed_ratio_full":         { "range": [1.3, 3.0] },
+    "size_ref":                { "range": [6, 14] },
+    "mate_energy_min":         { "range": [0.3, 0.6] },
+    "mating_share":            { "range": [0.2, 0.5] },
+    "defer_division_for_mate": { "range": [0, 1], "choice": [0, 1] },
+    "photo_rate":              { "range": [0.07, 0.15] },
+    "radius_log_sigma":        { "range": [0.02, 0.1] }
+  }
+}

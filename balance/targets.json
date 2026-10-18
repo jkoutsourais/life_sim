@@ -1,0 +1,22 @@
+{
+  "_doc": "Balance targets checked on every push (tools/balance_check.py). See docs/gates/18-balance-checks.md.",
+  "scenario": { "cells": 1000, "days": 500, "seeds": [1, 2, 3, 4, 5], "window": [100, 500] },
+  "musts": {
+    "min_population": 20,
+    "male_fraction": [0.1, 0.9],
+    "births_every_days": 50,
+    "photosynthesis_p90_min": 0.3,
+    "feeding_p90_min": 0.1
+  },
+  "bands_enforced": false,
+  "_bands_doc": "PROVISIONAL until tuned and signed off; reported but not enforced while bands_enforced is false.",
+  "bands": {
+    "population":         [500, 6000],
+    "radius_spread":      [6, null],
+    "eaten_share":        [0.10, 0.40],
+    "sexual_share":       [0.10, null],
+    "clades_over_10pct":  [2, null],
+    "depth_median":       [null, 0.5],
+    "connections_median": [10, 80]
+  }
+}

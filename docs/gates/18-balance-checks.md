@@ -1,6 +1,6 @@
 # Gate 18 — Balance checks on every push (+ tuner)
 
-Status: defining — decisions and tests below are proposed, not yet agreed
+Status: built — framework in; world fails strict musts until tuned
 Roadmap: cross-cutting (keeps the world's character steady across releases)
 
 ## Addition
@@ -57,12 +57,12 @@ build → tests → **balance check** (skipped when the fingerprint matches). CI
   compatible partner touches it.
 Both default to today's behaviour until tuned.
 
-## Decisions (open)
+## Decisions (agreed: all recommended options)
 1. Seeds 5, days 500, window 100–500 ← recommended (≈4 min on 8 cores).
 2. Bands fail the push (like musts) ← as you asked; tolerance comes from the 5-seed median.
 3. Tuner: random search (simple, parallel) ← recommended; vs grid / CMA-ES later.
 
-## Gate tests (proposed)
+## Gate tests (agreed)
 | Test | Proves |
 |------|--------|
 | `balance_check` (Py) `test_musts_from_fixture` | each must computed + judged from a census fixture |
@@ -76,3 +76,13 @@ Both default to today's behaviour until tuned.
 ## Manual checks
 - [ ] `python tools/balance_check.py` prints the table in ~4 min; a second run skips.
 - [ ] Tuner finds settings that pass every band; you approve the band numbers.
+
+## As built (2026-10-18)
+- First full check: 5.2 min. All seeds finish 500 days, but **no extinction** fails: one seed
+  dipped to 7 cells in the founding crash (1000 random founders → a few dozen). The user
+  chose to keep the floor **strict from day 0**, so pushes are blocked until tuning fixes it.
+- Bands are provisional (`bands_enforced: false`): population 258 (want 500–6000),
+  radius spread 2.2 (want ≥ 6), sexual share 0.0002 (want ≥ 0.1) fail; eaten share 0.36,
+  clades 3, depth 0.013, connections 40 pass.
+- Python tests: 8 in `tools/tests/test_balance_check.py` (musts incl. extinction / one sex /
+  births gap / NaN, band median-of-seeds, out-of-band score, fingerprint).
