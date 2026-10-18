@@ -233,9 +233,9 @@ int main(int argc, char** argv) {
                     }
                     ImGui::Dummy(ImVec2(w, 10.f));
                     ImGui::SetItemTooltip(effects.overlay_field == 0 ? "Scaled to the busiest spot right now."
-                                                                     : "Normal level sits in the middle of the scale.");
-                    const char* low = effects.overlay_field == 0 ? "empty" : "none";
-                    const char* high = effects.overlay_field == 0 ? "busiest" : "2x normal";
+                                                                     : "The middle of the scale is the usual level in open water.");
+                    const char* low = effects.overlay_field == 0 ? "empty" : "lower";
+                    const char* high = effects.overlay_field == 0 ? "busiest" : "higher";
                     ImGui::TextDisabled("%s", low);
                     ImGui::SameLine(ImGui::GetCursorStartPos().x + w - ImGui::CalcTextSize(high).x);
                     ImGui::TextDisabled("%s", high);
