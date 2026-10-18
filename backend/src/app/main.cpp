@@ -17,11 +17,17 @@
 #include "imgui.h"
 #include "implot.h"
 
-// life_sim [--cells N]   (default 1000; use the release preset for large N)
+// life_sim [--cells N] [--record [lean|full]]   (default 1000 cells, not recording)
 int main(int argc, char** argv) {
     int cells = 1000;
-    for (int a = 1; a + 1 < argc; ++a) {
-        if (std::strcmp(argv[a], "--cells") == 0) cells = std::atoi(argv[a + 1]);
+    bool record = false;
+    bool record_full = false;
+    for (int a = 1; a < argc; ++a) {
+        if (std::strcmp(argv[a], "--cells") == 0 && a + 1 < argc) cells = std::atoi(argv[a + 1]);
+        if (std::strcmp(argv[a], "--record") == 0) {
+            record = true;
+            record_full = a + 1 < argc && std::strcmp(argv[a + 1], "full") == 0;
+        }
     }
     Simulation sim(cells, 42);
 
@@ -53,9 +59,12 @@ int main(int argc, char** argv) {
     float toolbar_height = 0.f;
     const float sidebar_width = 320.f;
     bool crosshair_shown = false;
-    // census: every half sim-day into <exe dir>/runs/<stamp>_seed<seed>/census.jsonl
+    // census: only when asked (--record, or the sidebar box); the run folder is made on first use
     CensusRecorder census;
-    {
+    census.enabled = record;
+    census.params.detail = record_full ? CensusDetail::Full : CensusDetail::Lean;
+    const auto ensure_census_open = [&] {
+        if (!census.enabled || census.is_open()) return;
         char stamp[32];
         const std::time_t now = std::time(nullptr);
         std::tm local{};
@@ -66,7 +75,8 @@ int main(int argc, char** argv) {
 #endif
         std::strftime(stamp, sizeof(stamp), "%Y-%m-%d_%H-%M-%S", &local);
         if (!census.open(std::string(GetApplicationDirectory()) + "runs", sim, stamp)) census.enabled = false;
-    }
+    };
+    ensure_census_open();
     const auto after_tick = [&] {
         inspector_after_tick(inspector, sim.state, sim.tick);
         census.after_tick(sim, clades);
@@ -265,11 +275,15 @@ int main(int argc, char** argv) {
                 ImGui::PopStyleColor();
             }
             ImGui::SeparatorText("census");
-            ImGui::Checkbox("recording", &census.enabled);
-            ImGui::SameLine();
-            ImGui::TextDisabled("%d saved", census.count());
-            ImGui::SetItemTooltip("Every half day a snapshot of the population is saved to\n%s\\census.jsonl",
-                                  census.dir().c_str());
+            if (ImGui::Checkbox("recording", &census.enabled)) ensure_census_open();
+            if (census.is_open()) {
+                ImGui::SameLine();
+                ImGui::TextDisabled("%d saved", census.count());
+                ImGui::SetItemTooltip("Every half day a snapshot of the population is saved to\n%s\\census.jsonl",
+                                      census.dir().c_str());
+            } else {
+                ImGui::SetItemTooltip("Save a snapshot of the population every half day.");
+            }
             ImGui::Separator();
             ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
             ImGui::TextWrapped("I: inspect tool   V: select tool   E: back out");

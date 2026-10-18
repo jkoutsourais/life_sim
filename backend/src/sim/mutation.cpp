@@ -92,5 +92,7 @@ void mutate_genome(Genome& g, CellRng& rng, const MutationParams& p, float dt, u
         }
     }
 
+    if (rng.uniform() < p.p_flip_sex) g.sex = static_cast<uint8_t>(1 - g.sex);
+
     rebuild_derived(g);
 }

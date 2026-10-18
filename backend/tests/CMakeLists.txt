@@ -42,7 +42,8 @@ add_executable(life_sim_tests
     test_gas.cpp
     test_feeding.cpp
     test_size.cpp
-    test_census.cpp)
+    test_census.cpp
+    test_size_cost.cpp)
 target_link_libraries(life_sim_tests PRIVATE life_sim_core life_sim_bench_lib life_sim_inspect life_sim_look life_sim_record GTest::gtest_main)
 
 target_compile_definitions(life_sim_tests PRIVATE LIFE_SIM_ASSET_DIR="${PROJECT_SOURCE_DIR}/assets")

@@ -70,11 +70,11 @@ TEST(Gas, DensePatchSelfLimits) {
         g.node_active.set(PHOTOSYNTHESIS);
         g.bias[PHOTOSYNTHESIS] = 10.f;
         rebuild_derived(g);
-        add_test_cell(sim.state, x, y, g, 0.3f, 4.f);
+        add_test_cell(sim.state, x, y, g, 0.3f, 10.f);   // mid-size: photosynthesis scales with width
     };
     // one row at the same depth: cells at equal depth don't shade each other, so any
     // difference comes from CO2, not light
-    for (int k = 0; k < 60; ++k) add(crowd, 600.f + k * 8.f, 30.f);
+    for (int k = 0; k < 60; ++k) add(crowd, 600.f + k * 20.f, 30.f);
     add(loner, 600.f, 30.f);
     crowd.reproduction.population_cap = 0;
     loner.reproduction.population_cap = 0;
@@ -82,7 +82,8 @@ TEST(Gas, DensePatchSelfLimits) {
         crowd.tick_once();
         loner.tick_once();
     }
-    EXPECT_LT(crowd.co2.sample(836.f, 30.f), 0.8f * loner.co2.sample(600.f, 30.f)) << "the patch drew CO2 down";
+    // photosynthesis scales with width, so a full row's draw per unit width is fixed (~8% here)
+    EXPECT_LT(crowd.co2.sample(1190.f, 30.f), 0.95f * loner.co2.sample(600.f, 30.f)) << "the patch drew CO2 down";
     double crowd_mean = 0.0;
     for (float e : crowd.state.energy) crowd_mean += e;
     crowd_mean /= crowd.state.energy.size();

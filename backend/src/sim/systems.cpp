@@ -323,7 +323,8 @@ void apply_photosynthesis(SimState& state, const MetabolismParams& m, float dt, 
     const size_t n = state.x.size();
     for (size_t i = 0; i < n; ++i) {
         const float output = state.expr[i][PHOTOSYNTHESIS];
-        float gain = m.photo_rate * output * state.grn[i].photo_capacity * state.current_sun_intensity[i];
+        float gain = m.photo_rate * output * state.grn[i].photo_capacity * state.current_sun_intensity[i]
+                   * (state.radius[i] / m.size_ref);   // light is caught across the cell's width
         if (co2) gain *= gas_limit(co2->sample(state.x[i], state.y[i]), m.gas_half_saturation);   // CO2-limited
         const float cost = m.photo_upkeep * output;
         state.energy[i] = std::min(state.energy[i] + (gain - cost) * dt, m.energy_max);
@@ -412,12 +413,15 @@ void apply_energy_upkeep(SimState& state, float upkeep_rate, const MetabolismPar
     const size_t n = state.energy.size();
     if (n == 0) return;
 
-    Eigen::Map<Eigen::VectorXf>(state.energy.data(), n).array() -= upkeep_rate;
     for (size_t i = 0; i < n; ++i) {
+        // base upkeep grows with area: more cell to maintain
+        const float size = state.radius[i] / m.size_ref;
+        const float base = upkeep_rate * size * size;
+        state.energy[i] -= base;
         // respiration: burning stores with O2 makes upkeep cheaper; uses O2, releases CO2
         if (o2) {
             const float o2_here = o2->sample(state.x[i], state.y[i]);
-            const float saving = upkeep_rate * m.respiration_saving * state.expr[i][RESPIRATION]
+            const float saving = base * m.respiration_saving * state.expr[i][RESPIRATION]
                                * std::min(gas_limit(o2_here, m.gas_half_saturation), 1.f);
             if (saving > 0.f) {
                 state.energy[i] += saving;

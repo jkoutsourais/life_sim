@@ -114,7 +114,9 @@ TEST(Census, IsOneJsonLine) {
     Simulation sim(200, 3);
     for (int t = 0; t < 60; ++t) sim.tick_once();
     CladeTracker clades;
-    const std::string json = census_json(sim, clades, VitalCounts{}, 0, CensusParams{});
+    CensusParams full;
+    full.detail = CensusDetail::Full;
+    const std::string json = census_json(sim, clades, VitalCounts{}, 0, full);
     EXPECT_EQ(json.find('\n'), std::string::npos);
     EXPECT_EQ(json.front(), '{');
     EXPECT_EQ(json.back(), '}');
@@ -135,12 +137,39 @@ TEST(Census, GenomesOnlyEveryNth) {
     const Genome founder = make_genome(gen, dt, GenomeParams{});
     for (int k = 0; k < 30; ++k) add_test_cell(sim.state, 100.f + 20.f * k, 300.f, founder);
     CladeTracker clades;
-    const CensusParams p;
+    CensusParams p;
+    p.detail = CensusDetail::Full;
     for (int index = 0; index < 9; ++index) {
         const std::string json = census_json(sim, clades, VitalCounts{}, index, p);
         const bool has = json.find("\"genome\"") != std::string::npos;
         EXPECT_EQ(has, index % p.genome_every == 0) << "census " << index;
     }
+}
+
+TEST(Census, LeanIsMuchSmaller) {
+    Simulation sim(0, 4);
+    std::mt19937 gen(4);
+    const Genome a = make_genome(gen, dt, GenomeParams{}), b = make_genome(gen, dt, GenomeParams{});
+    for (int k = 0; k < 40; ++k) add_test_cell(sim.state, 50.f + 20.f * k, 300.f, k % 2 ? a : b);
+    CladeTracker clades;
+    CensusParams lean, full;
+    full.detail = CensusDetail::Full;
+    const std::string l = census_json(sim, clades, VitalCounts{}, 1, lean);
+    const std::string f = census_json(sim, clades, VitalCounts{}, 0, full);
+    EXPECT_LT(l.size() * 3, f.size()) << "lean " << l.size() << " vs full " << f.size();
+    EXPECT_EQ(l.find("\"hist\""), std::string::npos);
+    EXPECT_EQ(l.find("\"genome\""), std::string::npos);
+    EXPECT_NE(l.find("\"clades\""), std::string::npos);
+}
+
+TEST(Census, FinalCensusCarriesGenomes) {
+    Simulation sim(0, 4);
+    std::mt19937 gen(4);
+    const Genome founder = make_genome(gen, dt, GenomeParams{});
+    for (int k = 0; k < 30; ++k) add_test_cell(sim.state, 100.f + 20.f * k, 300.f, founder);
+    CladeTracker clades;
+    const std::string json = census_json(sim, clades, VitalCounts{}, 3, CensusParams{}, true);
+    EXPECT_NE(json.find("\"genome\""), std::string::npos);
 }
 
 // --------- RECORDER --------- //

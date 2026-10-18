@@ -18,6 +18,7 @@ struct MetabolismParams {
     float photo_rate = 0.10f;     // energy/s at output 1, capacity 1, full light (~12x idle upkeep)
     float photo_upkeep = 0.01f;   // energy/s for keeping photosynthesis switched on, per unit output
     float energy_max = 1.f;       // stores are full here
+    float size_ref = 10.f;        // photosynthesis x (r / ref) [width]; base upkeep x (r / ref)^2 [area]
     float gas_half_saturation = 0.5f;  // K in f(gas) = gas(1+K)/(gas+K): f(background 1) = 1, f(0) = 0
     float gas_per_energy = 0.6f;       // gas drawn/released per unit of energy gained or saved
     float respiration_saving = 0.5f;   // fraction of base upkeep respiration can save, with O2 at background

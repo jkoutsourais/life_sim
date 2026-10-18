@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 
 #include "census.h"
@@ -16,7 +17,7 @@ namespace {
 std::string num(double v) {
     if (!std::isfinite(v)) v = 0.0;
     char buf[32];
-    std::snprintf(buf, sizeof(buf), "%.5g", v);
+    std::snprintf(buf, sizeof(buf), "%.4g", v);
     return buf;
 }
 
@@ -127,7 +128,8 @@ TraitStats trait_stats(std::vector<float> values, float lo, float hi) {
 
 
 std::string census_json(const Simulation& sim, CladeTracker& clades, const VitalCounts& since, int index,
-                        const CensusParams& p) {
+                        const CensusParams& p, bool final) {
+    const bool full = p.detail == CensusDetail::Full;
     const SimState& s = sim.state;
     const size_t n = s.x.size();
     clades.recluster(s);
@@ -156,15 +158,16 @@ std::string census_json(const Simulation& sim, CladeTracker& clades, const Vital
     bool first = true;
     for (const Trait& t : traits) {
         for (size_t i = 0; i < n; ++i) values[i] = t.read(sim, i);
-        out += (first ? "" : ",") + key(t.name) + stats_json(trait_stats(values, t.lo, t.hi), true);
+        out += (first ? "" : ",") + key(t.name) + stats_json(trait_stats(values, t.lo, t.hi), full);
         first = false;
     }
     out += "},";
 
     // --------- CLADES (+ representative genomes every genome_every censuses) --------- //
-    const bool with_genomes = p.genome_every > 0 && index % p.genome_every == 0;
+    const bool with_genomes = final || (full && p.genome_every > 0 && index % p.genome_every == 0);
     out += key("clades") + "[";
-    const int shown = std::min<int>(p.top_clades, static_cast<int>(clades.clades.size()));
+    const int top = full ? p.top_clades_full : p.top_clades_lean;
+    const int shown = std::min<int>(top, static_cast<int>(clades.clades.size()));
     for (int c = 0; c < shown; ++c) {
         const Clade& clade = clades.clades[c];
         std::vector<size_t> members;
@@ -175,6 +178,9 @@ std::string census_json(const Simulation& sim, CladeTracker& clades, const Vital
                std::to_string(members.size()) + "," + key("means") + "{";
         bool first_trait = true;
         for (const Trait& t : traits) {
+            if (!full && std::strcmp(t.name, "radius") && std::strcmp(t.name, "photosynthesis") && std::strcmp(t.name, "feeding")) {
+                continue;   // lean: the three traits that tell a clade's strategy
+            }
             double sum = 0.0;
             for (size_t i : members) sum += t.read(sim, i);
             out += (first_trait ? "" : ",") + key(t.name) + num(members.empty() ? 0.0 : sum / members.size());
@@ -204,7 +210,8 @@ bool CensusRecorder::open(const std::string& root, const Simulation& sim, const 
     meta << "{" << key("seed") << sim.seed << "," << key("commit") << "\"" << LIFE_SIM_COMMIT << "\","
          << key("world_width") << num(sim.world_width) << "," << key("world_height") << num(sim.world_height) << ","
          << key("dt") << num(sim.dt) << "," << key("day_period") << num(sim.day_period) << ","
-         << key("census_every_ticks") << params.every_ticks << "," << key("start_tick") << sim.tick << ","
+         << key("census_every_ticks") << params.every_ticks << ","
+         << key("census_detail") << (params.detail == CensusDetail::Full ? "\"full\"" : "\"lean\"") << "," << key("start_tick") << sim.tick << ","
          << key("start_population") << sim.state.x.size() << ","
          << key("photo_rate") << num(m.photo_rate) << "," << key("feed_rate") << num(m.feed_rate) << ","
          << key("feed_efficiency") << num(m.feed_efficiency) << "," << key("divide_energy_min") << num(r.divide_energy_min)
@@ -221,11 +228,16 @@ bool CensusRecorder::open(const std::string& root, const Simulation& sim, const 
 
 void CensusRecorder::after_tick(const Simulation& sim, CladeTracker& clades) {
     if (!enabled || !out_ || sim.tick < next_due_) return;
-    out_ << census_json(sim, clades, last_, count_, params) << "\n";
+    record_now(sim, clades, false);
+    while (next_due_ <= sim.tick) next_due_ += params.every_ticks;
+}
+
+void CensusRecorder::record_now(const Simulation& sim, CladeTracker& clades, bool final) {
+    if (!out_) return;
+    out_ << census_json(sim, clades, last_, count_, params, final) << "\n";
     out_.flush();   // one census at a time: a crash loses nothing already written
     last_ = sim.state.vitals;
     ++count_;
-    while (next_due_ <= sim.tick) next_due_ += params.every_ticks;
 }
 
 void CensusRecorder::close() {

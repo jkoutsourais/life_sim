@@ -59,3 +59,15 @@ clade stacked area).
 - First real record (1000 founders, no clades yet): 1.7 KB. Expect ~3–4 KB once clades
   form, ~+1–2 KB per genome (sparse) every 4th census.
 - Run folders live next to the exe: `backend/build-release/runs/` (ignored by git).
+
+## Revision (2026-10-18): lean by default, opt-in recording
+- The first 500-day run wrote 4.8 MB (≈4.8 KB/census, mostly clade trait means + genomes).
+- **Lean** (default): trait mean/p10/p50/p90, no histograms, top 5 clades with 3 trait
+  means (radius, photosynthesis, feeding), genomes only in the **final** census.
+  **Full** (opt-in) is the original record. 4 significant digits.
+- **App records only when asked:** `--record` / `--record full`, or the sidebar box; the
+  run folder is created on first use, so casual runs leave nothing behind.
+- **Headless:** `--census lean|full|off` (default lean), `--every-days N` (default 0.5);
+  always ends with a final census carrying genomes.
+- Tests: `Census.LeanIsMuchSmaller`, `Census.FinalCensusCarriesGenomes`; existing genome /
+  JSON tests now opt into Full explicitly.

@@ -17,6 +17,7 @@ struct MutationParams {
     float p_add_connection = 0.05f;
     float p_remove_connection = 0.05f;
     float p_toggle_internal = 0.02f;
+    float p_flip_sex = 0.02f;           // so a one-sex lineage can regain the other
 };
 
 // Sexual recombination (roadmap §3.11), aligned by gene ID: a slot whose gene is active
