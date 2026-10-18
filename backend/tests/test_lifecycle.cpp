@@ -26,7 +26,7 @@ void expect_all_fields_size(SimState& s, size_t n) {
 // to SimState but forgotten in for_each_field, these sizes stop adding up.
 TEST(FieldRegistry, EveryPerCellVectorIsRegistered) {
     SimState s;
-    const size_t vectors_in_struct = (sizeof(SimState) - 2 * sizeof(uint64_t) - sizeof(BirthRegistry)) / sizeof(std::vector<float>);
+    const size_t vectors_in_struct = (sizeof(SimState) - 2 * sizeof(uint64_t) - sizeof(BirthRegistry) - sizeof(VitalCounts)) / sizeof(std::vector<float>);
     EXPECT_EQ(registered_field_count(s), vectors_in_struct)
         << "a SimState field is missing from for_each_field (sim_state.h)";
 }

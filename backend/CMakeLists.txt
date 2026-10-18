@@ -55,6 +55,19 @@ target_include_directories(life_sim_inspect PUBLIC src/inspect)
 target_link_libraries(life_sim_inspect PUBLIC life_sim_core)
 
 # --- look: colours, lenses, water tint (graphics-free so it can be tested) ---
+# --- census recording (graphics-free; the app writes runs/<stamp>_seed<seed>/census.jsonl) ---
+find_package(Git QUIET)
+set(LIFE_SIM_COMMIT "unknown")
+if (GIT_FOUND)
+    execute_process(COMMAND ${GIT_EXECUTABLE} rev-parse --short HEAD
+                    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+                    OUTPUT_VARIABLE LIFE_SIM_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+endif()
+add_library(life_sim_record STATIC src/record/census.cpp)
+target_include_directories(life_sim_record PUBLIC src/record)
+target_link_libraries(life_sim_record PUBLIC life_sim_core life_sim_inspect)
+target_compile_definitions(life_sim_record PRIVATE LIFE_SIM_COMMIT="${LIFE_SIM_COMMIT}")
+
 add_library(life_sim_look STATIC src/look/look.cpp)
 target_include_directories(life_sim_look PUBLIC src/look)
 target_link_libraries(life_sim_look PUBLIC life_sim_core)
@@ -113,7 +126,7 @@ if (LIFE_SIM_BUILD_APP)
         src/app/profiler_panel.cpp
         src/app/inspector_panel.cpp
         src/app/toolbar.cpp)
-    target_link_libraries(life_sim PRIVATE life_sim_core life_sim_inspect life_sim_look raylib imgui_rl)
+    target_link_libraries(life_sim PRIVATE life_sim_core life_sim_inspect life_sim_look life_sim_record raylib imgui_rl)
 
     # shaders etc. live in backend/assets; copied next to the exe on EVERY build (its own
     # target, so editing only a shader still updates the copy — a POST_BUILD step wouldn't)

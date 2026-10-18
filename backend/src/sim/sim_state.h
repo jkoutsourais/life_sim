@@ -15,6 +15,14 @@ struct BirthRegistry {
     std::vector<uint32_t> generation;
 };
 
+// Running totals of births and deaths (the census reports differences between snapshots).
+struct VitalCounts {
+    uint64_t births_division = 0;
+    uint64_t births_mating = 0;
+    uint64_t deaths_starved = 0;
+    uint64_t deaths_eaten = 0;   // died while being fed on this tick
+};
+
 struct SimState {
     std::vector<float> x, y, vx, vy, radius, energy, view_distance, current_sun_intensity;
     std::vector<float> crowding;   // 0..1, how hard neighbours press on this cell (sensed by the GRN)
@@ -26,7 +34,9 @@ struct SimState {
     std::vector<uint64_t> cell_id;
     std::vector<uint64_t> birth_tick;
     std::vector<uint64_t> last_repro_tick;   // tick of the last division/mating (one per tick)
+    std::vector<uint8_t> bitten;             // 1 if something fed on this cell this tick (cause of death)
     BirthRegistry lineage;
+    VitalCounts vitals;
     uint64_t next_cell_id = 0;
     uint64_t next_gene_id = max_genome_size;   // founders use ids 0..G-1; mutation hands out the rest
 };
@@ -43,7 +53,7 @@ void for_each_field(State& s, F&& f) {
     f(s.hue);
     f(s.genome); f(s.grn);
     f(s.expr); f(s.expr_next);
-    f(s.cell_id); f(s.birth_tick); f(s.last_repro_tick);
+    f(s.cell_id); f(s.birth_tick); f(s.last_repro_tick); f(s.bitten);
 }
 
 struct EigenMapState {

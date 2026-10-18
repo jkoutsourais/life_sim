@@ -1,0 +1,3 @@
+{"census":0,"tick":0,"day":0,"population":100,"male_fraction":0.5,"total_energy":70,"co2_mean":1,"o2_mean":1,"births":{"division":0,"mating":0},"deaths":{"starved":0,"eaten":0},"traits":{"radius":{"mean":10,"p10":4,"p50":10,"p90":17,"hist":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,100]}},"clades":[{"id":1,"count":80,"means":{"radius":10}}]}
+{"census":1,"tick":1800,"day":0.5,"population":120,"male_fraction":0.48,"total_energy":80,"co2_mean":0.9,"o2_mean":1.1,"births":{"division":30,"mating":5},"deaths":{"starved":12,"eaten":3},"traits":{"radius":{"mean":11,"p10":5,"p50":11,"p90":18,"hist":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,120]}},"clades":[{"id":1,"count":70,"means":{"radius":11}},{"id":2,"count":50,"means":{"radius":12}}]}
+{"census":2,"tick":3600,"day":1,"popul

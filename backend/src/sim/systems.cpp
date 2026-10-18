@@ -235,6 +235,7 @@ void apply_division(SimState& state, const ReproductionParams& r, const Mutation
         mutate_genome(genome, mutation_rng, mp, dt, state.next_gene_id);
         set_genome(state, d, genome);
         set_primary_parent(state, d, state.cell_id[i]);
+        ++state.vitals.births_division;
     }
 }
 
@@ -305,6 +306,7 @@ void apply_mating(SimState& state, const SpatialHash& hash, const ReproductionPa
         state.hue[d] = hue;
         set_genome(state, d, genome);
         set_primary_parent(state, d, state.cell_id[i_fitter ? i : j]);
+        ++state.vitals.births_mating;
     }
 }
 
@@ -395,6 +397,7 @@ void apply_feeding(SimState& state, const SpatialHash& hash, const MetabolismPar
         gain[b.eater] += m.feed_efficiency * take;
     }
     for (size_t i = 0; i < n; ++i) {
+        state.bitten[i] = loss[i] > 0.f;
         const float cost = m.feed_upkeep * state.expr[i][PHAGOCYTOSIS] * dt;
         state.energy[i] = std::min(state.energy[i] - loss[i] - cost + gain[i], m.energy_max);
     }
@@ -429,6 +432,8 @@ void apply_energy_upkeep(SimState& state, float upkeep_rate, const MetabolismPar
     for (size_t i = 0; i < n; ++i) {
         if (state.energy[i] < 0) {
             state.alive[i] = 0;
+            if (state.bitten[i]) ++state.vitals.deaths_eaten;
+            else ++state.vitals.deaths_starved;
         }
     }
 }

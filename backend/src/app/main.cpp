@@ -1,6 +1,7 @@
 #include <cstdlib>
 #include <algorithm>
 #include <cstring>
+#include <ctime>
 #include <numeric>
 #include <string>
 #include "raylib.h"
@@ -11,6 +12,7 @@
 #include "inspector_panel.h"
 #include "toolbar.h"
 #include "clades.h"
+#include "census.h"
 #include "rlImGui.h"
 #include "imgui.h"
 #include "implot.h"
@@ -51,7 +53,24 @@ int main(int argc, char** argv) {
     float toolbar_height = 0.f;
     const float sidebar_width = 320.f;
     bool crosshair_shown = false;
-    const auto after_tick = [&] { inspector_after_tick(inspector, sim.state, sim.tick); };
+    // census: every half sim-day into <exe dir>/runs/<stamp>_seed<seed>/census.jsonl
+    CensusRecorder census;
+    {
+        char stamp[32];
+        const std::time_t now = std::time(nullptr);
+        std::tm local{};
+#ifdef _WIN32
+        localtime_s(&local, &now);
+#else
+        localtime_r(&now, &local);
+#endif
+        std::strftime(stamp, sizeof(stamp), "%Y-%m-%d_%H-%M-%S", &local);
+        if (!census.open(std::string(GetApplicationDirectory()) + "runs", sim, stamp)) census.enabled = false;
+    }
+    const auto after_tick = [&] {
+        inspector_after_tick(inspector, sim.state, sim.tick);
+        census.after_tick(sim, clades);
+    };
 
     renderer.reset_camera(sim.world_width, sim.world_height);
     float sim_accumulator = 0;
@@ -245,6 +264,12 @@ int main(int argc, char** argv) {
                 ImGui::TextWrapped("The cost of each effect shows in the profiler's render time.");
                 ImGui::PopStyleColor();
             }
+            ImGui::SeparatorText("census");
+            ImGui::Checkbox("recording", &census.enabled);
+            ImGui::SameLine();
+            ImGui::TextDisabled("%d saved", census.count());
+            ImGui::SetItemTooltip("Every half day a snapshot of the population is saved to\n%s\\census.jsonl",
+                                  census.dir().c_str());
             ImGui::Separator();
             ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
             ImGui::TextWrapped("I: inspect tool   V: select tool   E: back out");
@@ -295,6 +320,7 @@ int main(int argc, char** argv) {
 
     }
 
+    census.close();
     renderer.unload_assets();
     ImPlot::DestroyContext();
     rlImGuiShutdown();

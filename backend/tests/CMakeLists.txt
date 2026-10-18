@@ -41,8 +41,9 @@ add_executable(life_sim_tests
     test_clades.cpp
     test_gas.cpp
     test_feeding.cpp
-    test_size.cpp)
-target_link_libraries(life_sim_tests PRIVATE life_sim_core life_sim_bench_lib life_sim_inspect life_sim_look GTest::gtest_main)
+    test_size.cpp
+    test_census.cpp)
+target_link_libraries(life_sim_tests PRIVATE life_sim_core life_sim_bench_lib life_sim_inspect life_sim_look life_sim_record GTest::gtest_main)
 
 target_compile_definitions(life_sim_tests PRIVATE LIFE_SIM_ASSET_DIR="${PROJECT_SOURCE_DIR}/assets")
 
@@ -54,4 +55,7 @@ if (Python3_FOUND)
     add_test(NAME perf_report_py
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../tools/tests/test_perf_report.py)
     set_tests_properties(perf_report_py PROPERTIES ENVIRONMENT "PYTHONIOENCODING=utf-8")
+    add_test(NAME census_plot_py
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../tools/tests/test_census_plot.py)
+    set_tests_properties(census_plot_py PROPERTIES ENVIRONMENT "PYTHONIOENCODING=utf-8")
 endif()

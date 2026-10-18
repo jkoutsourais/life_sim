@@ -18,7 +18,7 @@ backend/src/inspect/  inspector logic (picking, selection; graphics-free, tested
 backend/src/look/  colour lenses + water tint (graphics-free, tested)
 backend/tests/     GoogleTest suite
 backend/bench/     headless benchmark (per-commit perf report)
-tools/             perf report script (Python)
+tools/             perf report + census plots (Python)
 docs/              workflow, gate specs, build plans
 ```
 

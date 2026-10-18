@@ -33,12 +33,12 @@ class Simulation{
         float min_depth_light = 0.2f;
         float min_sun_intensity = 0.5f;
         bool profiling = true;   // in-app timings; Tracy zones are controlled at build time
-        TickProfile profile;
+        TickProfile profile;     // written by tick_once, read by the panel — never by the sim
         SpatialHash hash;        // scratch: rebuilt at the start of every tick
-        float shade_strength = 0.4f;
+        float shade_strength = 0.4f;    // how much each cell's width above dims the light below
         ScalarField presence;           // demo field: where cells are (diffuses, fades over ~10 s)
         float presence_rate = 1.f;      // amount each cell deposits per second
-        ScalarField co2, o2;            // gases: background 1.0, diffuse, relax back over ~20 s   // how much each cell's width above dims the light below     // written by tick_once, read by the panel — never by the sim
+        ScalarField co2, o2;            // gases: background 1.0, diffuse, relax back over ~20 s
 
 
         explicit Simulation(int cell_count, uint32_t seed);
