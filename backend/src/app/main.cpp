@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <algorithm>
 #include <cstring>
 #include <numeric>
 #include <string>
@@ -47,6 +48,8 @@ int main(int argc, char** argv) {
     std::vector<Rgb> clade_colours;
     std::vector<uint8_t> clade_mask;
     float profiler_bar_height = 0.f;
+    float toolbar_height = 0.f;
+    const float sidebar_width = 300.f;
     bool crosshair_shown = false;
     const auto after_tick = [&] { inspector_after_tick(inspector, sim.state, sim.tick); };
 
@@ -150,7 +153,13 @@ int main(int argc, char** argv) {
             LIFE_SIM_ZONE("ui");
             const ProfileClock::time_point start = ProfileClock::now();
             rlImGuiBegin();
-            ImGui::Begin("life_sim");
+            // --------- SIDEBAR: pinned left, full height above the tool row; the title-bar
+            // arrow retracts it to a single bar --------- //
+            const ImVec2 display = ImGui::GetIO().DisplaySize;
+            ImGui::SetNextWindowPos(ImVec2(0.f, 0.f), ImGuiCond_Always);
+            ImGui::SetNextWindowSize(ImVec2(sidebar_width, std::max(100.f, display.y - profiler_bar_height - toolbar_height)),
+                                     ImGuiCond_Always);
+            ImGui::Begin("life_sim", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
             ImGui::Text("tick: %llu", sim.tick);
             ImGui::Text("fps: %d", GetFPS());
             ImGui::Text("ticks/frame: %d", ticks_this_frame);
@@ -217,7 +226,7 @@ int main(int argc, char** argv) {
 
             // --------- CLADE LEGEND --------- //
             if (lens == Lens::Clade || highlighted_clade != unclassified) {
-                ImGui::SetNextWindowPos(ImVec2(10.f, 330.f), ImGuiCond_FirstUseEver);
+                ImGui::SetNextWindowPos(ImVec2(sidebar_width + 10.f, 10.f), ImGuiCond_FirstUseEver);
                 ImGui::Begin("clades");
                 ImGui::TextDisabled("cells grouped by working genome; re-grouped every 10 s");
                 ImGui::SetNextItemWidth(140.f);
@@ -248,7 +257,7 @@ int main(int argc, char** argv) {
                 ImGui::End();
             }
             profiler_bar_height = draw_profiler_panel(sim.profile, frame_history, ticks_this_frame);
-            draw_toolbar(tool, profiler_bar_height);
+            toolbar_height = draw_toolbar(tool, profiler_bar_height);
             rlImGuiEnd();
             frame_times.ui_ms = ms_since(start);
         }

@@ -6,4 +6,5 @@ enum class Tool { Select, Inspect };
 
 // Small tool row pinned to the bottom-left, sitting `bottom_offset` px above the
 // bottom edge of the window (the profiler bar's height).
-void draw_toolbar(Tool& tool, float bottom_offset);
+// Returns its on-screen height so the sidebar can stop above it.
+float draw_toolbar(Tool& tool, float bottom_offset);

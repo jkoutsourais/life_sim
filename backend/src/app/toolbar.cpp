@@ -16,7 +16,7 @@ void tool_button(Tool& tool, Tool which, const char* label, const char* tip) {
 }
 
 
-void draw_toolbar(Tool& tool, float bottom_offset) {
+float draw_toolbar(Tool& tool, float bottom_offset) {
     const ImVec2 display = ImGui::GetIO().DisplaySize;
     ImGui::SetNextWindowPos(ImVec2(0.f, display.y - bottom_offset), ImGuiCond_Always, ImVec2(0.f, 1.f));
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
@@ -28,5 +28,7 @@ void draw_toolbar(Tool& tool, float bottom_offset) {
     tool_button(tool, Tool::Inspect, "Inspect (I)",
                 "Click a cell to inspect it; shift+click adds a second to compare (max 2).\n"
                 "E backs out: closes panels, then returns to Select.");
+    const float height = ImGui::GetWindowHeight();
     ImGui::End();
+    return height;
 }
