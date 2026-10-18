@@ -1,0 +1,28 @@
+{
+  "commit": "b2a6d12",
+  "warmup_ticks": 60,
+  "measured_ticks": 300,
+  "seed": 42,
+  "sizes": [1000, 4000, 16000, 64000, 128000],
+  "cells_end": [777, 3056, 12241, 48846, 97495],
+  "tick": {"median_us": [510.039, 2347.34, 9653.05, 53886.1, 126584], "exponent": 1.13207},
+  "systems": [
+    {"name": "build_spatial_hash", "parent": null, "median_us": [4.2415, 18.4375, 73.631, 297.019, 683.538], "exponent": 1.03526},
+    {"name": "compute_crowding", "parent": null, "median_us": [85.66, 392.766, 1655.31, 6696.85, 15306.6], "exponent": 1.05717},
+    {"name": "update_cell_light", "parent": null, "median_us": [16.6075, 70.411, 285.348, 1160.11, 2558.1], "exponent": 1.03055},
+    {"name": "update_grn", "parent": null, "median_us": [80.393, 430.908, 1816.2, 17734.9, 38014.4], "exponent": 1.28354},
+    {"name": "update_grn:sense", "parent": "update_grn", "median_us": [0.926, 6.6745, 55.731, 317.678, 1425.66], "exponent": 1.47759},
+    {"name": "update_grn:weighted_sum", "parent": "update_grn", "median_us": [31.4745, 192.678, 814.735, 8562.67, 17955.7], "exponent": 1.32092},
+    {"name": "update_grn:activate", "parent": "update_grn", "median_us": [37.3655, 185.731, 754.526, 7722.56, 15807.2], "exponent": 1.26654},
+    {"name": "update_grn:swap", "parent": "update_grn", "median_us": [10.293, 42.797, 181.211, 1077.91, 2676.65], "exponent": 1.1452},
+    {"name": "apply_photosynthesis", "parent": null, "median_us": [19.5325, 87.4465, 366.38, 3152.04, 9373.42], "exponent": 1.26798},
+    {"name": "apply_feeding", "parent": null, "median_us": [151.579, 695.295, 2881.36, 12461.4, 31269.9], "exponent": 1.08208},
+    {"name": "update_physics", "parent": null, "median_us": [99.844, 433.418, 1853.96, 7231.31, 16866.3], "exponent": 1.04585},
+    {"name": "update_fields", "parent": null, "median_us": [16.4805, 65.3185, 264.788, 1622.24, 3282.55], "exponent": 1.10466},
+    {"name": "apply_energy_upkeep", "parent": null, "median_us": [26.6365, 101.329, 392.017, 2980.55, 8605.29], "exponent": 1.18761},
+    {"name": "apply_division", "parent": null, "median_us": [0.041, 0.058, 0.208, 0.615, 0.5225], "exponent": 0.607089},
+    {"name": "apply_mating", "parent": null, "median_us": [0.021, 0.047, 0.03, 0.042, 0.186], "exponent": 0.313437},
+    {"name": "resolve_world_bounds", "parent": null, "median_us": [1.7605, 5.824, 20.8015, 94.0125, 170.579], "exponent": 0.95566},
+    {"name": "remove_dead_cells", "parent": null, "median_us": [0.335, 5.55, 22.878, 126.484, 278.604], "exponent": 1.3354}
+  ]
+}
