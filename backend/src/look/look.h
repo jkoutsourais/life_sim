@@ -11,7 +11,7 @@
 // What colour things are; the renderer only draws what this decides.
 
 // Colour-by lenses: same cells, different question. C cycles them.
-enum class Lens { Lineage, Clade, Energy, Photosynthesis, Thrust, Age, InternalGenes, Count };
+enum class Lens { Lineage, Clade, Energy, Photosynthesis, Feeding, Thrust, Age, InternalGenes, Count };
 
 const char* lens_name(Lens lens);
 const char* lens_legend(Lens lens);   // one-line explanation (combo tooltip)

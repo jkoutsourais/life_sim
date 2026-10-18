@@ -67,6 +67,8 @@ void Simulation::tick_once()
       update_grn(state, world_height, dt, prof); }
     { PROFILE_SYSTEM(prof, SYS_PHOTO, "apply_photosynthesis");
       apply_photosynthesis(state, metabolism, dt, &co2, &o2); }
+    { PROFILE_SYSTEM(prof, SYS_FEED, "apply_feeding");   // contact from this tick's hash, before anything moves
+      apply_feeding(state, hash, metabolism, dt); }
     { PROFILE_SYSTEM(prof, SYS_PHYSICS, "update_physics");   // includes movement cost
       update_physics(state, dt, force_params, &hash); }
     { PROFILE_SYSTEM(prof, SYS_FIELDS, "update_fields");

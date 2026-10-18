@@ -126,7 +126,8 @@ std::string gene_description(int slot) {
             return "How much the cell burns its stores with oxygen. Makes upkeep up to half as costly "
                    "where O2 is plentiful; uses O2 and gives off CO2.";
         case PHAGOCYTOSIS:
-            return "Has no effect on the cell: cells here can't eat each other.";
+            return "How hard the cell feeds on touching neighbours smaller than itself, draining their "
+                   "energy (it keeps 60%). Keeping it switched on costs energy even with nothing to eat.";
         default: break;
     }
     if (slot < OUTPUT_START) return "Unused input slot. Inactive in every cell.";

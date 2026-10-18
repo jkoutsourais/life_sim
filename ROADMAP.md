@@ -881,6 +881,14 @@ are the dials between "permanent crystal" and "everything falls apart." This is
 where the single-cell ↔ multicellular spectrum actually lives. Full **segmented
 growth** (axis, asymmetric division, positional identity) lands in step 11.
 
+**Also here — rigidity limits eating (planned with the user, 2026-10-18).** Once
+cells carry `rigidity` (the "cell wall" channel), it should cut both ways, as in
+nature (bacteria and plant cells have walls and can't engulf):
+- a **rigid eater** engulfs poorly — `phagocytosis` effectiveness × (1 − rigidity);
+- a **rigid prey** is harder to eat — feeding rate on it × (1 − rigidity), so walls
+  are also armour.
+This makes "photosynthesize behind a wall" vs "stay soft and eat" a real trade-off.
+
 **Depends on:** step 4 (collisions) and step 1 (genome).
 
 ---

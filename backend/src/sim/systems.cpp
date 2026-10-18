@@ -347,6 +347,57 @@ void step_gases(ScalarField& co2, ScalarField& o2, float dt) {
 }
 
 
+// Heterotrophy (roadmap step 8). Read-then-write: every drain is decided from the
+// energies at the start of the pass, then applied, so the order cells are visited in
+// doesn't matter (invariant #4/#6).
+void apply_feeding(SimState& state, const SpatialHash& hash, const MetabolismParams& m, float dt) {
+    const size_t n = state.x.size();
+    if (n == 0) return;
+
+    struct Bite {
+        size_t eater, prey;
+        float want;
+    };
+    std::vector<Bite> bites;
+    std::vector<float> wanted(n, 0.f);
+
+    // (1) who wants how much from whom
+    for (size_t i = 0; i < n; ++i) {
+        const float output = state.expr[i][PHAGOCYTOSIS];
+        if (output <= 0.f || !state.alive[i]) continue;
+        const float bite = m.feed_rate * output * dt;
+        for_each_candidate(hash, state, i, [&](size_t j) {
+            if (j >= n || !state.alive[j]) return;
+            if (state.radius[j] >= m.prey_size_ratio * state.radius[i]) return;
+            const float dx = state.x[i] - state.x[j], dy = state.y[i] - state.y[j];
+            const float reach = state.radius[i] + state.radius[j] + m.feed_reach;
+            if (dx * dx + dy * dy >= reach * reach) return;
+            bites.push_back({ i, j, bite });
+            wanted[j] += bite;
+        });
+    }
+
+    // (2) never take more than a prey has: scale every bite on an over-asked prey
+    std::vector<float> share(n, 1.f);
+    for (size_t j = 0; j < n; ++j) {
+        const float available = std::max(state.energy[j], 0.f);
+        if (wanted[j] > available) share[j] = wanted[j] > 0.f ? available / wanted[j] : 0.f;
+    }
+
+    // (3) apply: prey loses, eater gains (minus digestion losses), running cost for feeding
+    std::vector<float> gain(n, 0.f), loss(n, 0.f);
+    for (const Bite& b : bites) {
+        const float take = b.want * share[b.prey];
+        loss[b.prey] += take;
+        gain[b.eater] += m.feed_efficiency * take;
+    }
+    for (size_t i = 0; i < n; ++i) {
+        const float cost = m.feed_upkeep * state.expr[i][PHAGOCYTOSIS] * dt;
+        state.energy[i] = std::min(state.energy[i] - loss[i] - cost + gain[i], m.energy_max);
+    }
+}
+
+
 // Marks starved cells dead; remove_dead_cells removes them at the end of the tick.
 // Base upkeep per tick plus a "brain size" cost: every active internal gene and
 // connection costs a little, so a bigger network has to earn its keep.

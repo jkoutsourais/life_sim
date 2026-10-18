@@ -23,6 +23,11 @@ struct MetabolismParams {
     float respiration_saving = 0.5f;   // fraction of base upkeep respiration can save, with O2 at background
     float cost_per_internal_gene = 1e-4f;   // energy/s per active free-internal gene ("brain size" cost)
     float cost_per_connection = 2e-5f;      // energy/s per active connection
+    float feed_rate = 0.3f;          // energy/s drained from each touching prey at phagocytosis output 1
+    float feed_efficiency = 0.6f;    // fraction of the drained energy the eater keeps
+    float feed_upkeep = 0.01f;       // energy/s for keeping phagocytosis switched on, per unit output
+    float prey_size_ratio = 0.9f;    // prey radius must be below this x the eater's radius
+    float feed_reach = 1.f;          // contact slack: cells resting just touching can still feed
 };
 
 struct ReproductionParams {
@@ -61,5 +66,9 @@ void step_gases(ScalarField& co2, ScalarField& o2, float dt);
 // With gas fields: gain is limited by local CO2 and draws CO2 / releases O2.
 void apply_photosynthesis(SimState& state, const MetabolismParams& metabolism, float dt,
                           ScalarField* co2 = nullptr, ScalarField* o2 = nullptr);
-float gas_limit(float level, float half_saturation);   // saturating 0..~1+, exactly 1 at level 1
+float gas_limit(float level, float half_saturation);
+// Phagocytosis (roadmap step 8): each cell drains energy from touching, smaller cells in
+// proportion to its phagocytosis output; drains are computed from start-of-pass energies
+// and scaled down per prey so several eaters can never take more than a prey has.
+void apply_feeding(SimState& state, const SpatialHash& hash, const MetabolismParams& metabolism, float dt);   // saturating 0..~1+, exactly 1 at level 1
 void update_grn(SimState& state, float world_height, float dt, TickProfile* prof = nullptr);   // prof: optional sub-part timings
