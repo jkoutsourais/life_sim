@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
     std::vector<uint8_t> clade_mask;
     float profiler_bar_height = 0.f;
     float toolbar_height = 0.f;
-    const float sidebar_width = 300.f;
+    const float sidebar_width = 320.f;
     bool crosshair_shown = false;
     const auto after_tick = [&] { inspector_after_tick(inspector, sim.state, sim.tick); };
 
@@ -169,9 +169,12 @@ int main(int argc, char** argv) {
             ImGui::Checkbox("Pause", &sim.paused);
             ImGui::Checkbox("Fast forward (F)", &fast_forward);
             ImGui::BeginDisabled(fast_forward);
-            ImGui::SliderFloat("time scale", &sim.time_scale, 0.f, 100.f);
+            ImGui::TextUnformatted("time scale");
+            ImGui::SetNextItemWidth(-1.f);
+            ImGui::SliderFloat("##time_scale", &sim.time_scale, 0.f, 100.f);
             ImGui::EndDisabled();
             ImGui::SeparatorText("colour by (C)");
+            ImGui::SetNextItemWidth(-1.f);
             if (ImGui::BeginCombo("##lens", lens_name(lens))) {
                 for (int k = 0; k < static_cast<int>(Lens::Count); ++k) {
                     const Lens option = static_cast<Lens>(k);
@@ -197,30 +200,36 @@ int main(int argc, char** argv) {
                 ImGui::TextDisabled("%s", ends.high);
             }
             if (ImGui::CollapsingHeader("effects")) {
-                ImGui::BeginDisabled(!renderer.cell_shader_ready());
-                ImGui::Checkbox("cell shader", &effects.cell_shader);
-                ImGui::SameLine();
-                ImGui::Checkbox("tails", &effects.tails);
-                ImGui::EndDisabled();
-                if (!renderer.cell_shader_ready()) ImGui::TextDisabled("(cell shader failed to load: plain circles)");
-                ImGui::Checkbox("trails", &effects.trails);
-                ImGui::SameLine();
-                ImGui::Checkbox("light rays", &effects.light_rays);
-                ImGui::SameLine();
-                ImGui::Checkbox("particles", &effects.particles);
-                ImGui::Checkbox("vignette", &effects.vignette);
-                ImGui::SameLine();
-                ImGui::Checkbox("field", &effects.field_overlay);
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(110.f);
-                ImGui::Combo("##overlay_field", &effects.overlay_field, "presence\0CO2\0O2\0");
-                ImGui::SetItemTooltip("presence: where cells are and have recently been.\n"
-                                      "CO2 / O2: dissolved gases. Photosynthesis uses CO2 and gives off O2; "
-                                      "respiration does the reverse. Dark = scarce, bright = plentiful.");
-                ImGui::TextDisabled("cost of each shows in the profiler's render time");
+                // two-column grid: every row fits the sidebar
+                if (ImGui::BeginTable("effects_grid", 2)) {
+                    ImGui::TableNextColumn();
+                    ImGui::BeginDisabled(!renderer.cell_shader_ready());
+                    ImGui::Checkbox("cell shader", &effects.cell_shader);
+                    ImGui::TableNextColumn();
+                    ImGui::Checkbox("tails", &effects.tails);
+                    ImGui::EndDisabled();
+                    ImGui::TableNextColumn(); ImGui::Checkbox("trails", &effects.trails);
+                    ImGui::TableNextColumn(); ImGui::Checkbox("light rays", &effects.light_rays);
+                    ImGui::TableNextColumn(); ImGui::Checkbox("particles", &effects.particles);
+                    ImGui::TableNextColumn(); ImGui::Checkbox("vignette", &effects.vignette);
+                    ImGui::TableNextColumn(); ImGui::Checkbox("field", &effects.field_overlay);
+                    ImGui::TableNextColumn();
+                    ImGui::SetNextItemWidth(-1.f);
+                    ImGui::Combo("##overlay_field", &effects.overlay_field, "presence\0CO2\0O2\0");
+                    ImGui::SetItemTooltip("presence: where cells are and have recently been.\n"
+                                          "CO2 / O2: dissolved gases. Photosynthesis uses CO2 and gives off O2; "
+                                          "respiration does the reverse. Dark = scarce, bright = plentiful.");
+                    ImGui::EndTable();
+                }
+                if (!renderer.cell_shader_ready()) ImGui::TextWrapped("(cell shader failed to load: plain circles)");
+                ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+                ImGui::TextWrapped("The cost of each effect shows in the profiler's render time.");
+                ImGui::PopStyleColor();
             }
             ImGui::Separator();
-            ImGui::TextDisabled("I: inspect tool   V: select tool   E: back out");
+            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+            ImGui::TextWrapped("I: inspect tool   V: select tool   E: back out");
+            ImGui::PopStyleColor();
             ImGui::End();
             draw_inspector_panels(inspector, sim);
 
