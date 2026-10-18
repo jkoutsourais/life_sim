@@ -221,6 +221,25 @@ int main(int argc, char** argv) {
                                           "respiration does the reverse. Dark = scarce, bright = plentiful.");
                     ImGui::EndTable();
                 }
+                if (effects.field_overlay) {
+                    // field scale: same dark -> bright ramp as the lenses, a word at each end
+                    const ImVec2 p = ImGui::GetCursorScreenPos();
+                    const float w = ImGui::GetContentRegionAvail().x;
+                    ImDrawList* draw = ImGui::GetWindowDrawList();
+                    for (int k = 0; k < 32; ++k) {
+                        const Rgb c = lens_gradient(k / 31.f);
+                        draw->AddRectFilled(ImVec2(p.x + w * k / 32.f, p.y), ImVec2(p.x + w * (k + 1) / 32.f + 1.f, p.y + 8.f),
+                                            IM_COL32(c.r, c.g, c.b, 255));
+                    }
+                    ImGui::Dummy(ImVec2(w, 10.f));
+                    ImGui::SetItemTooltip(effects.overlay_field == 0 ? "Scaled to the busiest spot right now."
+                                                                     : "Normal level sits in the middle of the scale.");
+                    const char* low = effects.overlay_field == 0 ? "empty" : "none";
+                    const char* high = effects.overlay_field == 0 ? "busiest" : "2x normal";
+                    ImGui::TextDisabled("%s", low);
+                    ImGui::SameLine(ImGui::GetCursorStartPos().x + w - ImGui::CalcTextSize(high).x);
+                    ImGui::TextDisabled("%s", high);
+                }
                 if (!renderer.cell_shader_ready()) ImGui::TextWrapped("(cell shader failed to load: plain circles)");
                 ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
                 ImGui::TextWrapped("The cost of each effect shows in the profiler's render time.");

@@ -1,6 +1,6 @@
 # Gate 13 — Atmosphere: photosynthesis becomes a cycle (roadmap step 7)
 
-Status: built — tests green, awaiting manual checks
+Status: manual checks passed — closes when CI is green after push
 Roadmap: step 7
 
 ## Addition
@@ -39,5 +39,5 @@ diffuse; relax back toward background over ~20 s — exchange with the wider wat
 | `Determinism.SameSeedSameStateWithGases` | still deterministic |
 
 ## Manual checks
-- [ ] CO₂ overlay: depleted under the canopy, background elsewhere; O₂ the mirror image.
-- [ ] Population still persists; canopy density visibly limited by CO₂.
+- [x] CO₂ overlay: depleted under the canopy, background elsewhere; O₂ the mirror image.
+- [x] Population still persists; canopy density visibly limited by CO₂.
