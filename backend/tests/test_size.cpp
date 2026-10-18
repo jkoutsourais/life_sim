@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 #include <cmath>
 
-#include "look.h"
 #include "simulation.h"
 #include "spatial_hash.h"
 #include "test_helpers.h"
@@ -66,16 +65,6 @@ TEST(Size, MatingStartsFromAverage) {
         sum += std::log(s.radius[2] / 8.f);
     }
     EXPECT_NEAR(sum / n, 0.0, 0.01) << "centred on the parents' average (8)";
-}
-
-TEST(Lens, SizeMapsSmallToLarge) {
-    SimState s;
-    for (float r : { 2.f, 8.f, 20.f }) add_test_cell(s, 0.f, 0.f, make_blank_genome(), 1.f, r);
-    const ForceParams f;
-    EXPECT_LT(lens_value(Lens::Size, s, 0, 0, f), lens_value(Lens::Size, s, 1, 0, f));
-    EXPECT_LT(lens_value(Lens::Size, s, 1, 0, f), lens_value(Lens::Size, s, 2, 0, f));
-    EXPECT_FLOAT_EQ(lens_value(Lens::Size, s, 0, 0, f), 0.f);
-    EXPECT_FLOAT_EQ(lens_value(Lens::Size, s, 2, 0, f), 1.f);
 }
 
 TEST(Determinism, SameSeedSameStateWithSize) {

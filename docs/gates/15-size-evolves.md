@@ -10,7 +10,7 @@ Roadmap: follow-up to step 8 (feeding made size a real trade-off)
   parent's radius, matings from the parents' average. Own RNG stream (`RNG_OP_SIZE`).
 - The trade-off is already in the physics: big = slower (drag ∝ radius) but can eat
   smaller cells and can't be eaten by them; small = fast and cheap but edible.
-- New colour-by lens **size** (small ↔ large).
+- (A size lens was added, then removed at the user's request.)
 
 ## Gate tests (agreed)
 | Test | Proves |
@@ -19,11 +19,10 @@ Roadmap: follow-up to step 8 (feeding made size a real trade-off)
 | `Size.DriftIsUnbiased` | mean log-change ≈ 0, spread ≈ σ |
 | `Size.StaysInBounds` | never below 2 or above 20 |
 | `Size.MatingStartsFromAverage` | sexual offspring ≈ mean of parents |
-| `Lens.SizeMapsSmallToLarge` | lens monotonic in radius |
 | `Determinism.SameSeedSameStateWithSize` | still deterministic |
 
 ## Manual checks
-- [ ] Size lens: lineages drift apart in size over a long run.
+- [ ] Lineages drift apart in size over a long run (visible by eye / inspector radius).
 
 ## Notes
 - `Division.DaughterIsNewbornNearParent` used to require an identical radius; it now
