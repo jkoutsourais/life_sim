@@ -11,6 +11,7 @@ import json
 import os
 
 EXPONENT_JUMP = 0.3   # growth exponent rise that counts as a real complexity change
+MIN_FLAG_US = 5.0     # systems this fast even at the largest size are noise: never flagged
 
 
 # --------- FORMATTING --------- //
@@ -74,7 +75,7 @@ def build_summary(current, previous):
         us = system["median_us"]
         prev = prev_systems.get(system["name"])
         growth = f"{system['exponent']:.2f}"
-        if prev and system["exponent"] - prev["exponent"] > EXPONENT_JUMP:
+        if prev and us[-1] >= MIN_FLAG_US and system["exponent"] - prev["exponent"] > EXPONENT_JUMP:
             growth += f" ⚠ (was {prev['exponent']:.2f})"
             flagged = True
         cells = " | ".join(fmt_us(v) for v in us)

@@ -38,6 +38,15 @@ class TableTests(unittest.TestCase):
         self.assertIn("⚠", row_for(md, "remove_dead_cells"), "exponent 1.0 -> 2.0 must be flagged")
         self.assertNotIn("⚠", row_for(md, "update_grn"), "+4% time is noise, not a flag")
 
+    def test_tiny_systems_never_flagged(self):
+        current = load("current.json")
+        previous = load("previous.json")
+        for s in current["systems"]:
+            if s["name"] == "remove_dead_cells":
+                s["median_us"] = [0.0, 0.1, 0.2]   # same exponent jump, but sub-microsecond
+        md = perf_report.build_summary(current, previous)
+        self.assertNotIn("⚠", row_for(md, "remove_dead_cells"))
+
     def test_change_vs_previous(self):
         md = perf_report.build_summary(load("current.json"), load("previous.json"))
         self.assertIn("+4%", row_for(md, "update_grn"))     # 7680 -> 8000 us at 16k
