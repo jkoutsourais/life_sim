@@ -23,6 +23,7 @@ const char* lens_name(Lens lens) {
         case Lens::Energy:         return "energy";
         case Lens::Photosynthesis: return "photosynthesis";
         case Lens::Feeding:        return "feeding";
+        case Lens::Size:           return "size";
         case Lens::Thrust:         return "thrust";
         case Lens::Age:            return "age";
         case Lens::InternalGenes:  return "internal genes";
@@ -37,6 +38,7 @@ const char* lens_legend(Lens lens) {
         case Lens::Energy:         return "dark = empty, bright = full (1.0)";
         case Lens::Photosynthesis: return "dark = switched off, bright = photosynthesizing flat out";
         case Lens::Feeding:        return "dark = not eating, bright = feeding hard on smaller neighbours";
+        case Lens::Size:           return "dark = smallest cells, bright = largest";
         case Lens::Thrust:         return "dark = idle, bright = full thrust";
         case Lens::Age:            return "dark = newborn, bright = two days old or more";
         case Lens::InternalGenes:  return "dark = none active, bright = all 12 active";
@@ -49,6 +51,7 @@ LensEnds lens_ends(Lens lens) {
         case Lens::Energy:         return { "empty", "full" };
         case Lens::Photosynthesis: return { "off", "flat out" };
         case Lens::Feeding:        return { "off", "flat out" };
+        case Lens::Size:           return { "small", "large" };
         case Lens::Thrust:         return { "idle", "full thrust" };
         case Lens::Age:            return { "newborn", "2+ days" };
         case Lens::InternalGenes:  return { "none", "all 12" };
@@ -76,6 +79,9 @@ float lens_value(Lens lens, const SimState& s, size_t i, uint64_t tick, const Fo
             break;
         case Lens::Feeding:
             v = s.expr[i][PHAGOCYTOSIS];
+            break;
+        case Lens::Size:
+            v = (s.radius[i] - 2.f) / 18.f;   // radius 2..20
             break;
         case Lens::Thrust: {
             const float fx = s.expr[i][MOTILITY_X] - s.expr[i][MOTILITY_X_NEG];

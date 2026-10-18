@@ -75,7 +75,8 @@ TEST(Division, DaughterIsNewbornNearParent) {
     EXPECT_EQ(s.cell_id[1], 1u);
     EXPECT_EQ(s.birth_tick[1], 123u);
     for (float v : s.expr[1]) EXPECT_FLOAT_EQ(v, 0.f);
-    EXPECT_FLOAT_EQ(s.radius[1], s.radius[0]);
+    EXPECT_NEAR(std::log(s.radius[1] / s.radius[0]), 0.f, 5.f * ReproductionParams{}.radius_log_sigma)
+        << "size is inherited with a small drift";
     const float d = std::hypot(s.x[1] - s.x[0], s.y[1] - s.y[0]);
     EXPECT_NEAR(d, s.radius[0], 1e-3f);
 }

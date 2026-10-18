@@ -222,7 +222,8 @@ void apply_division(SimState& state, const ReproductionParams& r, const Mutation
         const float angle = roll.uniform() * 6.28318530718f;
         state.x[d] = state.x[i] + std::cos(angle) * state.radius[i];
         state.y[d] = state.y[i] + std::sin(angle) * state.radius[i];
-        state.radius[d] = state.radius[i];
+        CellRng size_rng(seed, state.cell_id[i], tick, RNG_OP_SIZE);
+        state.radius[d] = std::clamp(state.radius[i] * std::exp(r.radius_log_sigma * size_rng.normal()), r.radius_min, r.radius_max);
         state.view_distance[d] = state.view_distance[i];
         CellRng colour_rng(seed, state.cell_id[i], tick, RNG_OP_COLOUR);
         state.hue[d] = wrap_hue(state.hue[i] + r.hue_drift_sigma * colour_rng.normal());
@@ -296,7 +297,9 @@ void apply_mating(SimState& state, const SpatialHash& hash, const ReproductionPa
         const size_t d = add_cell(state, tick);   // may reallocate: indices only from here
         state.x[d] = 0.5f * (state.x[i] + state.x[j]);
         state.y[d] = 0.5f * (state.y[i] + state.y[j]);
-        state.radius[d] = 0.5f * (state.radius[i] + state.radius[j]);
+        CellRng size_rng(seed, key, tick, RNG_OP_SIZE);
+        state.radius[d] = std::clamp(0.5f * (state.radius[i] + state.radius[j]) * std::exp(r.radius_log_sigma * size_rng.normal()),
+                                     r.radius_min, r.radius_max);
         state.view_distance[d] = 0.5f * (state.view_distance[i] + state.view_distance[j]);
         state.energy[d] = give_i + give_j;
         state.hue[d] = hue;

@@ -38,6 +38,9 @@ struct ReproductionParams {
     float mate_energy_min = 0.6f;     // both parents need at least this
     float mating_cost = 0.05f;        // each parent pays this first
     float mating_share = 0.3f;        // then gives this fraction of what's left to the offspring
+    float radius_log_sigma = 0.05f;   // size drift per birth: radius *= exp(sigma * N)
+    float radius_min = 2.f;
+    float radius_max = 20.f;          // must not exceed the spatial-hash bucket radius (cell_radius_max)
 };
 
 void init_cells(SimState& state, std::mt19937& generator, int num_cells, float world_height, float world_width, float radius_max, float dt, const GenomeParams& genome_params);
