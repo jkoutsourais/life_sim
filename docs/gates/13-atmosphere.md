@@ -1,6 +1,6 @@
 # Gate 13 — Atmosphere: photosynthesis becomes a cycle (roadmap step 7)
 
-Status: manual checks passed — closes when CI is green after push
+Status: passed (2026-10-18) — CI run 39157976378 green, manual checks confirmed
 Roadmap: step 7
 
 ## Addition
