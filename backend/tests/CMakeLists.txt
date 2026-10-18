@@ -49,6 +49,10 @@ target_compile_definitions(life_sim_tests PRIVATE LIFE_SIM_ASSET_DIR="${PROJECT_
 
 gtest_discover_tests(life_sim_tests DISCOVERY_MODE PRE_TEST)
 
+# Headless smoke run: half a day, a few cells -> writes a census and exits cleanly.
+add_test(NAME headless_smoke
+         COMMAND life_sim_headless --cells 50 --days 0.5 --out ${CMAKE_CURRENT_BINARY_DIR}/smoke_runs)
+
 # Python tooling tests (tools/), so ctest / the pre-push hook / CI cover them too.
 find_package(Python3 COMPONENTS Interpreter)
 if (Python3_FOUND)

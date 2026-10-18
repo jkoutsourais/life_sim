@@ -68,6 +68,10 @@ target_include_directories(life_sim_record PUBLIC src/record)
 target_link_libraries(life_sim_record PUBLIC life_sim_core life_sim_inspect)
 target_compile_definitions(life_sim_record PRIVATE LIFE_SIM_COMMIT="${LIFE_SIM_COMMIT}")
 
+# --- headless runner: long runs with no window, census only ---
+add_executable(life_sim_headless src/headless/main.cpp)
+target_link_libraries(life_sim_headless PRIVATE life_sim_record)
+
 add_library(life_sim_look STATIC src/look/look.cpp)
 target_include_directories(life_sim_look PUBLIC src/look)
 target_link_libraries(life_sim_look PUBLIC life_sim_core)
