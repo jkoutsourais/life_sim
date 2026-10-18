@@ -77,7 +77,7 @@ void Simulation::tick_once()
     { PROFILE_SYSTEM(prof, SYS_UPKEEP, "apply_energy_upkeep");   // after physics: one death check sees both costs
       apply_energy_upkeep(state, upkeep_rate, metabolism, dt, &co2, &o2); }
     { PROFILE_SYSTEM(prof, SYS_DIVIDE, "apply_division");   // after the death check: only the living divide
-      apply_division(state, reproduction, mutation, seed, tick, dt); }
+      apply_division(state, reproduction, mutation, seed, tick, dt, &hash); }
     { PROFILE_SYSTEM(prof, SYS_MATE, "apply_mating");   // after division: a cell reproduces at most once per tick
       apply_mating(state, hash, reproduction, mutation, seed, tick, dt); }
     { PROFILE_SYSTEM(prof, SYS_BOUNDS, "resolve_world_bounds");

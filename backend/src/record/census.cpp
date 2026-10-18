@@ -5,6 +5,7 @@
 #include <filesystem>
 
 #include "census.h"
+#include "params.h"
 
 #ifndef LIFE_SIM_COMMIT
 #define LIFE_SIM_COMMIT "unknown"
@@ -205,18 +206,20 @@ bool CensusRecorder::open(const std::string& root, const Simulation& sim, const 
     dir_ = dir.string();
 
     std::ofstream meta(dir / "run.json");
-    const MetabolismParams& m = sim.metabolism;
-    const ReproductionParams& r = sim.reproduction;
     meta << "{" << key("seed") << sim.seed << "," << key("commit") << "\"" << LIFE_SIM_COMMIT << "\","
          << key("world_width") << num(sim.world_width) << "," << key("world_height") << num(sim.world_height) << ","
          << key("dt") << num(sim.dt) << "," << key("day_period") << num(sim.day_period) << ","
          << key("census_every_ticks") << params.every_ticks << ","
          << key("census_detail") << (params.detail == CensusDetail::Full ? "\"full\"" : "\"lean\"") << "," << key("start_tick") << sim.tick << ","
-         << key("start_population") << sim.state.x.size() << ","
-         << key("photo_rate") << num(m.photo_rate) << "," << key("feed_rate") << num(m.feed_rate) << ","
-         << key("feed_efficiency") << num(m.feed_efficiency) << "," << key("divide_energy_min") << num(r.divide_energy_min)
-         << "," << key("radius_log_sigma") << num(r.radius_log_sigma) << "," << key("weight_sigma")
-         << num(sim.mutation.weight_sigma) << "}\n";
+         << key("start_population") << sim.state.x.size() << "," << key("params") << "{";
+    bool first_param = true;
+    for (const std::string& name : param_names()) {   // every balance knob, as this run used it
+        float v = 0.f;
+        get_param(sim, name, v);
+        meta << (first_param ? "" : ",") << "\"" << name << "\":" << num(v);
+        first_param = false;
+    }
+    meta << "}}\n";
     if (!meta) return false;
 
     out_.open(dir / "census.jsonl", std::ios::app);

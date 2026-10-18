@@ -1,16 +1,20 @@
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "census.h"
 #include "clades.h"
+#include "params.h"
 #include "simulation.h"
 
 // life_sim_headless [--cells 1000] [--days 500] [--seed 42] [--out runs]
-//                   [--census lean|full|off] [--every-days 0.5]
+//                   [--census lean|full|off] [--every-days 0.5] [--set name=value]...
 // Runs the sim as fast as it goes, no window, writing a census every half sim-day to
 // <out>/<stamp>_seed<seed>/. Prints progress about every 10 sim-days.
 int main(int argc, char** argv) {
@@ -20,6 +24,7 @@ int main(int argc, char** argv) {
     std::string out = "runs";
     std::string detail = "lean";
     double every_days = 0.5;
+    std::vector<std::pair<std::string, float>> overrides;
     for (int a = 1; a + 1 < argc; a += 2) {
         const std::string flag = argv[a];
         if (flag == "--cells") cells = std::atoi(argv[a + 1]);
@@ -28,10 +33,27 @@ int main(int argc, char** argv) {
         else if (flag == "--out") out = argv[a + 1];
         else if (flag == "--census") detail = argv[a + 1];
         else if (flag == "--every-days") every_days = std::atof(argv[a + 1]);
+        else if (flag == "--set") {
+            const std::string kv = argv[a + 1];
+            const size_t eq = kv.find('=');
+            if (eq == std::string::npos) {
+                std::fprintf(stderr, "--set expects name=value, got %s\n", kv.c_str());
+                return 2;
+            }
+            overrides.push_back({ kv.substr(0, eq), static_cast<float>(std::atof(kv.c_str() + eq + 1)) });
+        }
     }
 
     Simulation sim(cells, seed);
     sim.profiling = false;   // timings aren't wanted here
+    for (const auto& [name, value] : overrides) {
+        if (!set_param(sim, name, value)) {
+            std::fprintf(stderr, "unknown parameter '%s'; known:", name.c_str());
+            for (const std::string& n : param_names()) std::fprintf(stderr, " %s", n.c_str());
+            std::fprintf(stderr, "\n");
+            return 2;
+        }
+    }
     CladeTracker clades;
     CensusRecorder census;
 

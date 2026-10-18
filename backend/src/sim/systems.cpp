@@ -204,7 +204,8 @@ void compute_crowding(SimState& state, const SpatialHash& hash) {
 // Asexual division (roadmap step 3). Only cells alive at the start of the call can
 // divide — daughters are appended past `n` and wait for the next tick. Randomness is
 // per cell (CellRng keyed by parent id + tick), so results don't depend on order.
-void apply_division(SimState& state, const ReproductionParams& r, const MutationParams& mp, uint64_t seed, uint64_t tick, float dt) {
+void apply_division(SimState& state, const ReproductionParams& r, const MutationParams& mp, uint64_t seed, uint64_t tick, float dt,
+                    const SpatialHash* hash) {
     const size_t n = state.x.size();
     for (size_t i = 0; i < n; ++i) {
         if (state.x.size() >= r.population_cap) break;
@@ -212,6 +213,18 @@ void apply_division(SimState& state, const ReproductionParams& r, const Mutation
 
         CellRng roll(seed, state.cell_id[i], tick, RNG_OP_DIVIDE);
         if (roll.uniform() >= state.expr[i][DIVIDE]) continue;
+
+        // a cell that would rather mate holds off while a compatible partner touches it
+        if (r.defer_division_for_mate > 0.f && hash && state.expr[i][MATE] > state.expr[i][DIVIDE]) {
+            bool partner = false;
+            for_each_candidate(*hash, state, i, [&](size_t j) {
+                if (partner || j >= n || !state.alive[j] || state.grn[j].sex == state.grn[i].sex) return;
+                const float dx = state.x[i] - state.x[j], dy = state.y[i] - state.y[j];
+                const float reach = state.radius[i] + state.radius[j];
+                partner = dx * dx + dy * dy < reach * reach;
+            });
+            if (partner) continue;
+        }
 
         // split energy; the daughter is born fresh (no expression inherited)
         const float each = (state.energy[i] - r.division_cost) * 0.5f;
@@ -353,6 +366,13 @@ void step_gases(ScalarField& co2, ScalarField& o2, float dt) {
 }
 
 
+float size_advantage(float eater_r, float prey_r, const MetabolismParams& m) {
+    const float q = eater_r / prey_r;
+    if (m.feed_ratio_full <= m.feed_ratio_start) return q > m.feed_ratio_start ? 1.f : 0.f;
+    return std::clamp((q - m.feed_ratio_start) / (m.feed_ratio_full - m.feed_ratio_start), 0.f, 1.f);
+}
+
+
 // Heterotrophy (roadmap step 8). Read-then-write: every drain is decided from the
 // energies at the start of the pass, then applied, so the order cells are visited in
 // doesn't matter (invariant #4/#6).
@@ -374,12 +394,13 @@ void apply_feeding(SimState& state, const SpatialHash& hash, const MetabolismPar
         const float bite = m.feed_rate * output * dt;
         for_each_candidate(hash, state, i, [&](size_t j) {
             if (j >= n || !state.alive[j]) return;
-            if (state.radius[j] >= m.prey_size_ratio * state.radius[i]) return;
+            const float advantage = size_advantage(state.radius[i], state.radius[j], m);
+            if (advantage <= 0.f) return;
             const float dx = state.x[i] - state.x[j], dy = state.y[i] - state.y[j];
             const float reach = state.radius[i] + state.radius[j] + m.feed_reach;
             if (dx * dx + dy * dy >= reach * reach) return;
-            bites.push_back({ i, j, bite });
-            wanted[j] += bite;
+            bites.push_back({ i, j, bite * advantage });
+            wanted[j] += bite * advantage;
         });
     }
 
