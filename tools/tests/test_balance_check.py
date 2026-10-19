@@ -85,6 +85,8 @@ class BandTests(unittest.TestCase):
         spread = [r for r in rows if r[0] == "radius_spread"][0]
         self.assertFalse(spread[4])
         self.assertGreater(bc.band_distance(rows), 0.0)
+        self.assertAlmostEqual(bc.band_distance([("population", 250, 500, 6000, False)]), 0.5,
+                               msg="shortfall measured against the floor that was missed")
         self.assertEqual(bc.band_distance(bc.check_bands([run()] * 3, TARGETS)), 0.0)
 
 

@@ -156,11 +156,11 @@ def band_distance(rows):
         if value is None:
             total += 10.0
             continue
-        scale = max(abs(lo or 0.0), abs(hi or 0.0), 1e-6)
+        # relative to the limit that was missed: 331 vs a floor of 500 is 34% short
         if lo is not None and value < lo:
-            total += (lo - value) / scale
+            total += (lo - value) / max(abs(lo), 1e-6)
         if hi is not None and value > hi:
-            total += (value - hi) / scale
+            total += (value - hi) / max(abs(hi), 1e-6)
     return total
 
 
