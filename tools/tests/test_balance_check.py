@@ -88,6 +88,16 @@ class BandTests(unittest.TestCase):
         self.assertEqual(bc.band_distance(bc.check_bands([run()] * 3, TARGETS)), 0.0)
 
 
+class SummaryTests(unittest.TestCase):
+    def test_markdown_summary(self):
+        runs = [run(), run(), run()]
+        md = bc.markdown_report(bc.check_musts(runs, TARGETS), bc.check_bands(runs, TARGETS), True, True,
+                                TARGETS["scenario"])
+        self.assertIn("Balance check — PASS", md)
+        self.assertIn("| no extinction |", md)
+        self.assertIn("| population | 200 |", md)
+
+
 class FingerprintTests(unittest.TestCase):
     def test_fingerprint_skip(self):
         with tempfile.TemporaryDirectory() as d:

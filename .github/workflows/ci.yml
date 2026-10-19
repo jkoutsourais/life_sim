@@ -126,6 +126,65 @@ jobs:
           git commit -q -m "perf: ${GITHUB_SHA::7}"
           git push origin perf-data
 
+  # Balance check on the owner's PC (self-hosted runner, label life-sim-balance): the same
+  # 5 seeds x 500 days the pre-push hook runs, so results match exactly. The hook is what
+  # blocks; this job adds the run summary and a history line on the perf-data branch.
+  # If the runner isn't running, this job waits in the queue. See docs/gates/18-balance-checks.md.
+  balance:
+    name: balance check (self-hosted)
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, life-sim-balance]
+    permissions:
+      contents: write          # push to the perf-data branch
+    concurrency:
+      group: perf-data         # shares the perf-data writer lock with the perf job
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false         # keep backend/build-release between runs (no full rebuild)
+
+      - name: Build headless runner (Release)
+        working-directory: backend
+        run: |
+          cmake --preset release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build --preset release --target life_sim_headless
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Balance check
+        id: check
+        run: |
+          $sha = "${{ github.sha }}".Substring(0, 7)
+          python tools/balance_check.py --summary $env:GITHUB_STEP_SUMMARY --history balance_line.jsonl --commit $sha
+          "code=$LASTEXITCODE" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          exit 0               # report first; fail the job at the end
+
+      - name: Record history on perf-data
+        if: hashFiles('balance_line.jsonl') != ''
+        run: |
+          git fetch --depth=1 origin perf-data
+          git worktree add -f -B perf-data perf-data-balance FETCH_HEAD
+          New-Item -ItemType Directory -Force perf-data-balance/balance | Out-Null
+          Get-Content balance_line.jsonl | Add-Content perf-data-balance/balance/history.jsonl
+          Set-Location perf-data-balance
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "balance: ${{ github.sha }}"
+          git push origin perf-data
+          Set-Location ..
+          git worktree remove --force perf-data-balance
+          Remove-Item balance_line.jsonl
+
+      - name: Fail if the balance check failed
+        if: steps.check.outputs.code != '0'
+        run: exit 1
+
   # Make sure the raylib/ImGui dev app still compiles (with Tracy on, the default).
   app:
     name: app builds (windows)

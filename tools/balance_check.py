@@ -194,6 +194,19 @@ def print_report(musts, bands, enforced):
         print(f"  {'PASS' if ok else 'FAIL'}  {name:<20} {fmt(value):>8}   [{fmt(lo)}, {fmt(hi)}]")
 
 
+def markdown_report(musts, bands, enforced, ok, scenario):
+    lines = [f"### Balance check — {'PASS' if ok else 'FAIL'}", "",
+             f"{len(scenario['seeds'])} seeds × {scenario['days']} days, window days "
+             f"{scenario['window'][0]}–{scenario['window'][1]}", "",
+             "| must | value | rule | |", "|---|---|---|---|"]
+    for name, value, rule, passed in musts:
+        lines.append(f"| {name} | {value} | {rule} | {'✅' if passed else '❌'} |")
+    lines += ["", f"| band ({'enforced' if enforced else 'provisional'}) | value | range | |", "|---|---:|---|---|"]
+    for name, value, lo, hi, passed in bands:
+        lines.append(f"| {name} | {fmt(value)} | [{fmt(lo)}, {fmt(hi)}] | {'✅' if passed else '❌'} |")
+    return "\n".join(lines) + "\n"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--exe", default=DEFAULT_EXE)
@@ -202,6 +215,9 @@ def main(argv=None):
     ap.add_argument("--force", action="store_true", help="run even if nothing changed")
     ap.add_argument("--keep", action="store_true", help="keep the census files")
     ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE")
+    ap.add_argument("--summary", help="also write the table as markdown here (CI run summary)")
+    ap.add_argument("--history", help="append one JSON line with this check's results here")
+    ap.add_argument("--commit", default="local", help="label for --history")
     args = ap.parse_args(argv)
 
     with open(args.targets, encoding="utf-8") as f:
@@ -210,6 +226,9 @@ def main(argv=None):
     pf = pass_file(args.exe)
     if not args.force and os.path.exists(pf) and open(pf).read().strip() == fp:
         print("balance check: unchanged since the last pass — skipped")
+        if args.summary:
+            with open(args.summary, "a", encoding="utf-8") as f:
+                f.write("### Balance check\n\nSkipped: the sim is unchanged since the last pass.\n")
         return 0
 
     sc = targets["scenario"]
@@ -225,6 +244,14 @@ def main(argv=None):
         shutil.rmtree(work, ignore_errors=True)
 
     ok = all(r[3] for r in musts) and (not enforced or all(r[4] for r in bands))
+    if args.summary:
+        with open(args.summary, "a", encoding="utf-8") as f:
+            f.write(markdown_report(musts, bands, enforced, ok, sc))
+    if args.history:
+        entry = {"commit": args.commit, "passed": ok, "bands_enforced": enforced,
+                 "musts": {m[0]: m[3] for m in musts}, "bands": {b[0]: b[1] for b in bands}}
+        with open(args.history, "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry) + "\n")
     if ok:
         with open(pf, "w") as f:
             f.write(fp)
