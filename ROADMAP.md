@@ -1190,6 +1190,17 @@ cheap. Order is a suggestion.
 - **P-8. Shipping basics** — settings, stability (crash reports), installer / packaging,
   Steamworks (achievements, Workshop, cloud saves), store page.
 
+- **P-9. Player-designed life** (asked for by the user, 2026-10-18) — before a run, players
+  set world parameters and **design founder genomes**: switch internal genes on, draw
+  connections between genes in the network view, set weights / biases / tau, pick traits
+  (size, photosynthesis capacity, sex), then seed the world with them and watch evolution
+  take over (or lock mutation off for a pure "does my design work?" test).
+  Already in place: the named parameter registry (`--set`, so world settings are data),
+  the sparse genome JSON written by the census (a ready save format for designs), and the
+  inspector's network graph (the natural editor surface). Needs: genome *loading*,
+  an edit mode for the graph, validation (reserved input/output slots stay fixed; inputs
+  have no regulators), and "starting population" entries in the scenario file (P-2).
+
 **Licences:** raylib (zlib), Dear ImGui + ImPlot (MIT), Eigen (MPL2), Tracy (BSD) all
 allow commercial release with attribution.
 
