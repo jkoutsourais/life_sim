@@ -1162,6 +1162,39 @@ openmp.org.
 
 ---
 
+## Product track — a game on top of the engine (planned with the user, 2026-10-18)
+
+The engine stays research-grade (deterministic, headless, census, balance checks);
+a game layer sits on top. Not started — these are recorded so engine work keeps them
+cheap. Order is a suggestion.
+
+**Cheap now, expensive later (do alongside engine work):**
+- **P-1. Save / load snapshots.** Whole-world save files (sim state + genomes + RNG
+  position + params), portable per invariant #8. Players expect it; research needs it
+  to resume and share runs.
+- **P-2. Scenarios as data.** A scenario file = starting world (cells / seeded species),
+  parameter overrides (the named registry behind `--set`), and optional goals. Same
+  shape as `balance/targets.json`; also the natural Steam Workshop unit.
+- **P-3. Keep sim and UI apart** (already true). The game UI is built fresh; the dev
+  overlay stays for debugging.
+
+**The game itself:**
+- **P-4. Time-to-interesting under a minute** — seeded "living" starts (a saved,
+  already-evolved world) or quick-start scenarios instead of 1000 random founders.
+- **P-5. Player agency** — god tools (light, nutrients, toxins, catastrophes), breeding /
+  curation (freeze a species, release it elsewhere — step 14), scenario goals
+  ("evolve a predator in 200 days", "survive an ice age").
+- **P-6. Readability as product** — the readability track (clades, family, trait sliders,
+  dashboard) becomes the main UI; tutorial; plain-language tooltips (already in-world).
+- **P-7. Sharing** — export / import creatures and worlds; Steam Workshop for scenarios.
+- **P-8. Shipping basics** — settings, stability (crash reports), installer / packaging,
+  Steamworks (achievements, Workshop, cloud saves), store page.
+
+**Licences:** raylib (zlib), Dear ImGui + ImPlot (MIT), Eigen (MPL2), Tracy (BSD) all
+allow commercial release with attribution.
+
+---
+
 ## Optional far-future track — Banzhaf ARN encoding (NOT planned)
 
 Option B (§3.3/§3.9) already gives **evolvable, dynamic network size** from day
