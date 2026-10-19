@@ -37,3 +37,11 @@ inline size_t add_test_cell(SimState& state, float x, float y, const Genome& g, 
     set_genome(state, i, g);
     return i;
 }
+
+// Metabolism with the size reference pinned at radius 10 (the test cells' default size), so
+// tests can check the formulas exactly whatever size_ref the balance tuning settled on.
+inline MetabolismParams pinned_metabolism() {
+    MetabolismParams m;
+    m.size_ref = 10.f;
+    return m;
+}

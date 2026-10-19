@@ -15,22 +15,22 @@ struct ForceParams {
 };
 
 struct MetabolismParams {
-    float photo_rate = 0.10f;     // energy/s at output 1, capacity 1, full light (~12x idle upkeep)
+    float photo_rate = 0.1264f;   // energy/s at output 1, capacity 1, full light, radius = size_ref (tuned 2026-10-18)
     float photo_upkeep = 0.01f;   // energy/s for keeping photosynthesis switched on, per unit output
     float energy_max = 1.f;       // stores are full here
-    float size_ref = 10.f;        // photosynthesis x (r / ref) [width]; base upkeep x (r / ref)^2 [area]
+    float size_ref = 10.08f;      // photosynthesis x (r / ref) [width]; base upkeep x (r / ref)^2 [area]
     float gas_half_saturation = 0.5f;  // K in f(gas) = gas(1+K)/(gas+K): f(background 1) = 1, f(0) = 0
     float gas_per_energy = 0.6f;       // gas drawn/released per unit of energy gained or saved
     float respiration_saving = 0.5f;   // fraction of base upkeep respiration can save, with O2 at background
     float cost_per_internal_gene = 1e-4f;   // energy/s per active free-internal gene ("brain size" cost)
     float cost_per_connection = 2e-5f;      // energy/s per active connection
-    float feed_rate = 0.3f;          // energy/s drained from each touching prey at phagocytosis output 1
-    float feed_efficiency = 0.6f;    // fraction of the drained energy the eater keeps
+    float feed_rate = 0.05379f;      // energy/s drained from each touching prey at phagocytosis output 1 (tuned)
+    float feed_efficiency = 0.5976f;  // fraction of the drained energy the eater keeps
     float feed_upkeep = 0.01f;       // energy/s for keeping phagocytosis switched on, per unit output
     // size advantage: drain x clamp((r_eater/r_prey - start) / (full - start), 0, 1);
     // start == full is a hard step (default: prey must be < 0.9x the eater's radius)
-    float feed_ratio_start = 1.f / 0.9f;
-    float feed_ratio_full = 1.f / 0.9f;
+    float feed_ratio_start = 1.241f;   // tuned: no drain below 1.24x the prey's radius,
+    float feed_ratio_full = 1.607f;    //        full drain from 1.61x
     float feed_reach = 1.f;          // contact slack: cells resting just touching can still feed
 };
 
@@ -39,11 +39,11 @@ struct ReproductionParams {
     float division_cost = 0.05f;      // paid before the split: (energy - cost) / 2 each
     size_t population_cap = 250000;   // safety cap only (RAM); space and light limit the population
     float hue_drift_sigma = 0.015f;   // lineage colour drift per division (fraction of the colour wheel)
-    float mate_energy_min = 0.6f;     // both parents need at least this
+    float mate_energy_min = 0.4447f;  // both parents need at least this (below division's: sex gets a chance)
     float mating_cost = 0.05f;        // each parent pays this first
-    float mating_share = 0.3f;        // then gives this fraction of what's left to the offspring
-    float defer_division_for_mate = 0.f;   // 1: a cell whose mate > divide output waits while a partner touches
-    float radius_log_sigma = 0.05f;   // size drift per birth: radius *= exp(sigma * N)
+    float mating_share = 0.3215f;     // then gives this fraction of what's left to the offspring
+    float defer_division_for_mate = 1.f;   // 1: a cell whose mate > divide output waits while a partner touches
+    float radius_log_sigma = 0.0578f;   // size drift per birth: radius *= exp(sigma * N)
     float radius_min = 2.f;
     float radius_max = 20.f;          // must not exceed the spatial-hash bucket radius (cell_radius_max)
 };

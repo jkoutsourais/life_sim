@@ -27,7 +27,7 @@ class Simulation{
         float time_scale = 1.f;
         uint64_t tick = 0;
         float day_period = 60.f;
-        float upkeep_rate = dt / (2 * day_period);
+        float upkeep_rate = 1.566e-4f;   // base energy per tick (tuned 2026-10-18; was dt / (2 * day_period))
         float sun_intensity = 0;
         float raw_sun = 0;   // sin of the day cycle, -1..1 (night < 0); the renderer's water tint reads it
         float min_depth_light = 0.2f;
@@ -35,7 +35,7 @@ class Simulation{
         bool profiling = true;   // in-app timings; Tracy zones are controlled at build time
         TickProfile profile;     // written by tick_once, read by the panel — never by the sim
         SpatialHash hash;        // scratch: rebuilt at the start of every tick
-        float shade_strength = 0.4f;    // how much each cell's width above dims the light below
+        float shade_strength = 0.2654f; // how much each cell's width above dims the light below (tuned)
         ScalarField presence;           // demo field: where cells are (diffuses, fades over ~10 s)
         float presence_rate = 1.f;      // amount each cell deposits per second
         ScalarField co2, o2;            // gases: background 1.0, diffuse, relax back over ~20 s

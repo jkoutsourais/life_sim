@@ -17,7 +17,7 @@ float delta_of(float output, float capacity, float light, float energy = 0.5f) {
     add_test_cell(s, 0.f, 0.f, g, energy);
     s.expr[0][PHOTOSYNTHESIS] = output;
     s.current_sun_intensity[0] = light;
-    apply_photosynthesis(s, MetabolismParams{}, dt);
+    apply_photosynthesis(s, pinned_metabolism(), dt);
     return s.energy[0] - energy;
 }
 
@@ -34,12 +34,12 @@ Genome photosynthesizer(float capacity) {
 }
 
 TEST(Photosynthesis, NoLightNoIncome) {
-    const MetabolismParams m;
+    const MetabolismParams m = pinned_metabolism();
     EXPECT_NEAR(delta_of(1.f, 1.f, 0.f), -m.photo_upkeep * dt, 1e-7f) << "dark: only the running cost";
 }
 
 TEST(Photosynthesis, GainIsOutputTimesCapacityTimesLight) {
-    const MetabolismParams m;
+    const MetabolismParams m = pinned_metabolism();
     const float expected = (m.photo_rate * 0.5f * 0.8f * 0.6f - m.photo_upkeep * 0.5f) * dt;
     EXPECT_NEAR(delta_of(0.5f, 0.8f, 0.6f), expected, 1e-7f);
 
@@ -54,7 +54,7 @@ TEST(Photosynthesis, SwitchedOffCostsNothing) {
 }
 
 TEST(Photosynthesis, EnergyCappedAtMax) {
-    const MetabolismParams m;
+    const MetabolismParams m = pinned_metabolism();
     SimState s;
     add_test_cell(s, 0.f, 0.f, make_blank_genome(), m.energy_max - 1e-4f);
     s.expr[0][PHOTOSYNTHESIS] = 1.f;

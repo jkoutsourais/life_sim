@@ -33,7 +33,7 @@ SimState photosynthesizer(float energy = 0.5f) {
 // --------- PHOTOSYNTHESIS + CO2 --------- //
 
 TEST(Gas, PhotosynthesisDrawsCo2ReleasesO2) {
-    const MetabolismParams m;
+    const MetabolismParams m = pinned_metabolism();
     SimState s = photosynthesizer();
     ScalarField co2 = gas(1.f), o2 = gas(1.f);
     const double co2_before = total(co2), o2_before = total(o2);
@@ -46,7 +46,7 @@ TEST(Gas, PhotosynthesisDrawsCo2ReleasesO2) {
 }
 
 TEST(Gas, NoCo2NoGain) {
-    const MetabolismParams m;
+    const MetabolismParams m = pinned_metabolism();
     SimState s = photosynthesizer();
     ScalarField co2 = gas(0.f), o2 = gas(1.f);
     apply_photosynthesis(s, m, dt, &co2, &o2);
@@ -57,8 +57,8 @@ TEST(Gas, BackgroundMatchesOldRate) {
     SimState with_gas = photosynthesizer();
     SimState without = photosynthesizer();
     ScalarField co2 = gas(1.f), o2 = gas(1.f);
-    apply_photosynthesis(with_gas, MetabolismParams{}, dt, &co2, &o2);
-    apply_photosynthesis(without, MetabolismParams{}, dt);
+    apply_photosynthesis(with_gas, pinned_metabolism(), dt, &co2, &o2);
+    apply_photosynthesis(without, pinned_metabolism(), dt);
     EXPECT_NEAR(with_gas.energy[0], without.energy[0], 1e-7f);
 }
 
@@ -114,7 +114,7 @@ float upkeep_loss(float respiration, float o2_level, ScalarField* co2_out = null
     add_test_cell(s, 100.f, 100.f, make_blank_genome(), 0.5f);
     s.expr[0][RESPIRATION] = respiration;
     ScalarField co2 = gas(1.f), o2 = gas(o2_level);
-    apply_energy_upkeep(s, 0.01f, MetabolismParams{}, dt, &co2, &o2);
+    apply_energy_upkeep(s, 0.01f, pinned_metabolism(), dt, &co2, &o2);
     if (co2_out) *co2_out = co2;
     if (o2_out) *o2_out = o2;
     return 0.5f - s.energy[0];
@@ -124,7 +124,7 @@ float upkeep_loss(float respiration, float o2_level, ScalarField* co2_out = null
 
 TEST(Respiration, SavesUpkeepWithOxygen) {
     EXPECT_LT(upkeep_loss(1.f, 1.f), upkeep_loss(0.f, 1.f));
-    EXPECT_NEAR(upkeep_loss(1.f, 1.f), 0.01f * (1.f - MetabolismParams{}.respiration_saving), 1e-6f);
+    EXPECT_NEAR(upkeep_loss(1.f, 1.f), 0.01f * (1.f - pinned_metabolism().respiration_saving), 1e-6f);
 }
 
 TEST(Respiration, NoOxygenNoSaving) {
@@ -135,7 +135,7 @@ TEST(Respiration, ConsumesO2ReleasesCo2) {
     ScalarField co2, o2;
     const float loss = upkeep_loss(1.f, 1.f, &co2, &o2);
     const float saved = 0.01f - loss;
-    const MetabolismParams m;
+    const MetabolismParams m = pinned_metabolism();
     EXPECT_NEAR(-std::accumulate(o2.pending.begin(), o2.pending.end(), 0.0), m.gas_per_energy * saved, 1e-6);
     EXPECT_NEAR(std::accumulate(co2.pending.begin(), co2.pending.end(), 0.0), m.gas_per_energy * saved, 1e-6);
 }

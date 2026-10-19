@@ -14,7 +14,7 @@ float photo_gain(float radius) {
     add_test_cell(s, 100.f, 100.f, make_blank_genome(), 0.f, radius);
     s.expr[0][PHOTOSYNTHESIS] = 1.f;
     s.current_sun_intensity[0] = 1.f;
-    const MetabolismParams m;
+    const MetabolismParams m = pinned_metabolism();
     apply_photosynthesis(s, m, dt);
     return s.energy[0] + m.photo_upkeep * dt;   // gross gain
 }
@@ -22,7 +22,7 @@ float photo_gain(float radius) {
 float upkeep_loss(float radius) {
     SimState s;
     add_test_cell(s, 100.f, 100.f, make_blank_genome(), 0.5f, radius);
-    apply_energy_upkeep(s, 0.01f, MetabolismParams{}, dt);
+    apply_energy_upkeep(s, 0.01f, pinned_metabolism(), dt);
     return 0.5f - s.energy[0];
 }
 
@@ -39,7 +39,7 @@ TEST(SizeCost, UpkeepScalesWithArea) {
 }
 
 TEST(SizeCost, MidSizeUnchanged) {
-    const MetabolismParams m;
+    const MetabolismParams m = pinned_metabolism();
     EXPECT_NEAR(photo_gain(10.f), m.photo_rate * dt, 1e-7f);
     EXPECT_NEAR(upkeep_loss(10.f), 0.01f, 1e-7f);
 }
