@@ -64,6 +64,8 @@ if (Python3_FOUND)
     add_test(NAME balance_check_py
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../tools/tests/test_balance_check.py)
     set_tests_properties(balance_check_py PROPERTIES ENVIRONMENT "PYTHONIOENCODING=utf-8")
+    add_test(NAME balance_needed_py
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../tools/tests/test_balance_needed.py)
     add_test(NAME census_plot_py
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../tools/tests/test_census_plot.py)
     set_tests_properties(census_plot_py PROPERTIES ENVIRONMENT "PYTHONIOENCODING=utf-8")

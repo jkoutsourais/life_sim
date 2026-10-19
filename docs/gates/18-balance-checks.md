@@ -86,3 +86,11 @@ Both default to today's behaviour until tuned.
   clades 3, depth 0.013, connections 40 pass.
 - Python tests: 8 in `tools/tests/test_balance_check.py` (musts incl. extinction / one sex /
   births gap / NaN, band median-of-seeds, out-of-band score, fingerprint).
+
+## Revision (2026-10-18): full check only when it matters
+The 5-minute check no longer runs on every push. It runs when a push **closes a gate**
+(a `docs/gates/*.md` line becomes `Status: passed`), when a commit message contains
+**`[balance]`**, or when forced with **`LIFE_SIM_BALANCE=1 git push`** (hook only).
+One rule, `tools/balance_needed.py`, drives both the pre-push hook and CI (a small
+`balance-needed` job on GitHub's machine decides; the self-hosted job runs only on "yes").
+Tests: `tools/tests/test_balance_needed.py` (5).

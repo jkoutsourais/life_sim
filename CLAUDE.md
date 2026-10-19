@@ -13,7 +13,9 @@
 - Any new per-cell field in `SimState` must also go in `for_each_field`
   (`sim_state.h`); `FieldRegistry.EveryPerCellVectorIsRegistered` enforces it.
 - A pre-push hook (`.githooks/pre-push`, enabled via `core.hooksPath`) blocks
-  pushes on a red suite. Never use `--no-verify`.
+  pushes on a red suite. Never use `--no-verify`. Pushes that close a gate (or say
+  `[balance]`, or `LIFE_SIM_BALANCE=1`) also run the 5-min balance check
+  (`tools/balance_check.py`, targets in `balance/targets.json`) and block on failure.
 - Build/test from `backend/`: `cmake --build --preset default` then
   `ctest --preset default`.
 - **UI text describes the world, never the project.** No roadmap steps, gates,

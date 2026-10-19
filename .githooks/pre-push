@@ -1,10 +1,22 @@
 #!/bin/sh
-# Gate check: the push is blocked unless the app + tests build, the whole suite passes, and
-# the balance check (500 sim-days x 5 seeds, skipped when the sim is unchanged) passes.
+# Gate check: the push is blocked unless the app + tests build and the whole suite passes.
+# The full balance check (500 sim-days x 5 seeds, ~5 min) runs only when the push closes a
+# gate ("Status: passed" in docs/gates), a commit says [balance], or LIFE_SIM_BALANCE=1 —
+# see tools/balance_needed.py and docs/gates/18-balance-checks.md.
 # Enabled per clone with:  git config core.hooksPath .githooks
 # Note: this checks the working tree, so commit or stash stray edits first.
 
-cd "$(git rev-parse --show-toplevel)/backend" || exit 1
+root="$(git rev-parse --show-toplevel)"
+
+# git passes "<local ref> <local sha> <remote ref> <remote sha>" per pushed ref on stdin
+need_balance=no
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$local_sha" = "0000000000000000000000000000000000000000" ] && continue   # deleting a ref
+    answer="$(python "$root/tools/balance_needed.py" --base "$remote_sha" --head "$local_sha")" || exit 1
+    [ "$answer" = "yes" ] && need_balance=yes
+done
+
+cd "$root/backend" || exit 1
 
 echo "pre-push: building..."
 if ! cmake --build --preset default; then
@@ -18,17 +30,21 @@ if ! ctest --preset default; then
     exit 1
 fi
 
-echo "pre-push: balance check (skipped if the sim is unchanged since the last pass)..."
-if [ ! -d build-release ]; then
-    cmake --preset release > /dev/null || { echo "pre-push: RELEASE CONFIGURE FAILED - push blocked"; exit 1; }
-fi
-if ! cmake --build --preset release --target life_sim_headless; then
-    echo "pre-push: HEADLESS BUILD FAILED - push blocked"
-    exit 1
-fi
-if ! python ../tools/balance_check.py; then
-    echo "pre-push: BALANCE CHECK FAILED - push blocked (see the table above; docs/gates/18-balance-checks.md)"
-    exit 1
+if [ "$need_balance" = "yes" ]; then
+    echo "pre-push: balance check (this push closes a gate or asked for it)..."
+    if [ ! -d build-release ]; then
+        cmake --preset release > /dev/null || { echo "pre-push: RELEASE CONFIGURE FAILED - push blocked"; exit 1; }
+    fi
+    if ! cmake --build --preset release --target life_sim_headless; then
+        echo "pre-push: HEADLESS BUILD FAILED - push blocked"
+        exit 1
+    fi
+    if ! python ../tools/balance_check.py; then
+        echo "pre-push: BALANCE CHECK FAILED - push blocked (see the table above; docs/gates/18-balance-checks.md)"
+        exit 1
+    fi
+else
+    echo "pre-push: balance check not needed (no gate closed; force with LIFE_SIM_BALANCE=1 or [balance])"
 fi
 
 echo "pre-push: all green"

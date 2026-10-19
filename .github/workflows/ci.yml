@@ -130,10 +130,29 @@ jobs:
   # 5 seeds x 500 days the pre-push hook runs, so results match exactly. The hook is what
   # blocks; this job adds the run summary and a history line on the perf-data branch.
   # If the runner isn't running, this job waits in the queue. See docs/gates/18-balance-checks.md.
+  # Decides on GitHub's machine whether this push needs the balance check (same rule as the
+  # pre-push hook: a gate closes, or a commit says [balance]), so the self-hosted job only
+  # queues when it has work to do.
+  balance-needed:
+    name: balance check needed?
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: decide
+        run: |
+          answer=$(python3 tools/balance_needed.py --base "${{ github.event.before }}" --head "${{ github.sha }}")
+          echo "balance check needed: $answer"
+          echo "run=$answer" >> "$GITHUB_OUTPUT"
+
   balance:
     name: balance check (self-hosted)
-    needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, balance-needed]
+    if: needs.balance-needed.outputs.run == 'yes'
     runs-on: [self-hosted, life-sim-balance]
     permissions:
       contents: write          # push to the perf-data branch
