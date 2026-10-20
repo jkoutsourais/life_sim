@@ -1,6 +1,6 @@
 # Gate 18 — Balance checks on every push (+ tuner)
 
-Status: built — framework in; world fails strict musts until tuned
+Status: passed (2026-10-20) — full check PASS with tuned defaults, rerun skips, bands signed off
 Roadmap: cross-cutting (keeps the world's character steady across releases)
 
 ## Addition
@@ -74,8 +74,8 @@ Both default to today's behaviour until tuned.
 | `Mating.PartnerDefersDivision` | with mate > divide and a partner touching, no division |
 
 ## Manual checks
-- [ ] `python tools/balance_check.py` prints the table in ~4 min; a second run skips.
-- [ ] Tuner finds settings that pass every band; you approve the band numbers.
+- [x] `python tools/balance_check.py` prints the table in ~4 min; a second run skips.
+- [x] Tuner finds settings that pass every band; you approve the band numbers.
 
 ## As built (2026-10-18)
 - First full check: 5.2 min. All seeds finish 500 days, but **no extinction** fails: one seed

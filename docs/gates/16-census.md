@@ -1,6 +1,6 @@
 # Gate 16 — Population census (recording)
 
-Status: built — tests green, awaiting manual checks
+Status: passed (2026-10-20) — 500-day headless runs + census_plot charts verified
 Roadmap: readability / observability (feeds R-4 dashboard and step-14 curation later)
 
 ## Addition
@@ -52,8 +52,8 @@ clade stacked area).
 | `census_plot` (Python) `test_loads_fixture` | the plot tool reads a census file |
 
 ## Manual checks
-- [ ] A run folder appears; census count climbs every half day (sidebar).
-- [ ] `python tools/census_plot.py <run folder>` makes sensible charts.
+- [x] A run folder appears; census count climbs every half day (sidebar).
+- [x] `python tools/census_plot.py <run folder>` makes sensible charts.
 
 ## As built
 - First real record (1000 founders, no clades yet): 1.7 KB. Expect ~3–4 KB once clades

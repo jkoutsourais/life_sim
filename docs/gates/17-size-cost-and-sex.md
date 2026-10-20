@@ -1,6 +1,6 @@
 # Gate 17 — Size has a cost; sex can't be lost for good
 
-Status: agreed — building
+Status: passed (2026-10-20) — balance check 2026-10-18: pop 452, both sexes every seed, sexual 19%
 Roadmap: balance fix after the first 500-day census (Gate 16)
 
 ## Why
@@ -24,9 +24,9 @@ and one clonal (all-male) lineage won the early crash, so mating was gone by day
 | `Sex.FlipsAtMutationRate` | ~2% of daughters switch sex |
 
 ## Manual checks (from the census, 500 days, seed 42)
-- [ ] Median radius settles below the cap; size spread stays wide.
-- [ ] Both sexes persist; matings keep happening.
-- [ ] Population larger than the ~150 of the first run.
+- [x] Median radius settles below the cap; size spread stays wide.
+- [x] Both sexes persist; matings keep happening.
+- [x] Population larger than the ~150 of the first run.
 
 ## Notes
 - `Gas.DensePatchSelfLimits` used radius-4 cells drawing full-size light (now impossible);

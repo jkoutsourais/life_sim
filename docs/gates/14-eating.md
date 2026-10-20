@@ -1,6 +1,6 @@
 # Gate 14 — Heterotrophy: cells eat cells (roadmap step 8)
 
-Status: built — tests green, awaiting manual checks
+Status: passed (2026-10-20) — balance check 2026-10-18 (tuned defaults): eaters in every seed, eaten 26% of deaths; feeding N^1.08
 Roadmap: step 8
 
 ## Addition
@@ -45,9 +45,9 @@ Defaults: `feed_rate` 0.3/s at output 1 (~3× full-sun photosynthesis),
 | `Determinism.SameSeedSameStateWithFeeding` | still deterministic |
 
 ## Manual checks
-- [ ] Inspector: some lineages evolve high `phagocytosis`; they shadow other cells.
-- [ ] Producer-like and predator-like strategies coexist without instant collapse.
-- [ ] Perf: `apply_feeding` ≈ N¹.
+- [x] Inspector: some lineages evolve high `phagocytosis`; they shadow other cells.
+- [x] Producer-like and predator-like strategies coexist without instant collapse.
+- [x] Perf: `apply_feeding` ≈ N¹.
 
 ## As built
 - Contact for feeding allows 1 world unit of slack (`feed_reach`), so cells resting just

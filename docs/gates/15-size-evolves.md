@@ -1,6 +1,6 @@
 # Gate 15 — Size evolves
 
-Status: built — tests green, awaiting manual checks
+Status: passed (2026-10-20) — balance check 2026-10-18: radius spread 5.66 (was 2.2)
 Roadmap: follow-up to step 8 (feeding made size a real trade-off)
 
 ## Addition
@@ -22,7 +22,7 @@ Roadmap: follow-up to step 8 (feeding made size a real trade-off)
 | `Determinism.SameSeedSameStateWithSize` | still deterministic |
 
 ## Manual checks
-- [ ] Lineages drift apart in size over a long run (visible by eye / inspector radius).
+- [x] Lineages drift apart in size over a long run (visible by eye / inspector radius).
 
 ## Notes
 - `Division.DaughterIsNewbornNearParent` used to require an identical radius; it now

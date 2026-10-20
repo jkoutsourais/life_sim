@@ -82,8 +82,13 @@ Done:
 - [Gate 11 — fields](docs/gates/11-fields.md): roadmap step 6 — diffusing grid fields, presence map (passed)
 - [Gate 12 — named clades](docs/gates/12-named-clades.md): readability R-1 — genome clustering, clade lens + legend (passed)
 - [Gate 13 — atmosphere](docs/gates/13-atmosphere.md): roadmap step 7 — CO₂/O₂ fields, CO₂-limited photosynthesis, respiration (passed)
+- [Gate 14 — eating](docs/gates/14-eating.md): roadmap step 8 — phagocytosis, size-based feeding (passed)
+- [Gate 15 — size evolves](docs/gates/15-size-evolves.md): radius mutates at birth (passed)
+- [Gate 16 — census](docs/gates/16-census.md): lean population census, headless runner (passed)
+- [Gate 17 — size cost + sex](docs/gates/17-size-cost-and-sex.md): photosynthesis by width, upkeep by area, sex can flip (passed)
+- [Gate 18 — balance checks](docs/gates/18-balance-checks.md): 5 seeds x 500 days on gate close, tuner, tuned defaults (passed)
 
-Next: step 8 (eating / predators) or R-3 (trait sliders).
+Next: step 9 (adhesion / multicellularity, incl. rigidity limiting eating), or readability R-3 / R-4.
 
 ## Editor / IntelliSense
 
